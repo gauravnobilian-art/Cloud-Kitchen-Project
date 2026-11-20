@@ -27,7 +27,8 @@ import {
   Lock,
   ArrowRight,
   LogOut,
-  HelpCircle
+  HelpCircle,
+  Download
 } from 'lucide-react';
 import {
   Kitchen,
@@ -307,6 +308,60 @@ export default function AdminConsolePage() {
 
     return matchesFilter && matchesSearch;
   });
+
+  // Export Partners Directory to CSV
+  const downloadPartnersCSV = () => {
+    const headers = ['Kitchen ID', 'Kitchen Name', 'Chef/Owner', 'Phone', 'City', 'FSSAI Number', 'FSSAI Status', 'Subscription Status', 'Monthly Fee', 'Karma Score', 'Rank Tier', 'Due Date'];
+    const rows = kitchens.map(k => [
+      k.id,
+      `"${(k.name || '').replace(/"/g, '""')}"`,
+      `"${(k.ownerName || '').replace(/"/g, '""')}"`,
+      k.phone,
+      `"${k.city || ''}"`,
+      k.fssaiNumber,
+      k.fssaiStatus,
+      k.subscriptionStatus,
+      k.monthlyFeeAmount || 201,
+      k.ranking?.visibilityScore || 60,
+      `"${k.ranking?.rankTier || 'Standard Listing'}"`,
+      k.subscriptionExpiresAt ? k.subscriptionExpiresAt.split('T')[0] : ''
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `the_cloud_kitchen_partners_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Export Customer Orders to CSV
+  const downloadOrdersCustomersCSV = () => {
+    const headers = ['Order ID', 'Date', 'Customer Name', 'Customer Phone', 'Delivery Address', 'Kitchen Name', 'Total (INR)', 'Payment Method', 'Status', 'Items'];
+    const rows = orders.map(o => [
+      o.id,
+      o.createdAt ? o.createdAt.split('T')[0] : '',
+      `"${(o.customerName || '').replace(/"/g, '""')}"`,
+      `"${(o.customerPhone || '').replace(/"/g, '""')}"`,
+      `"${(o.deliveryAddress || '').replace(/"/g, '""')}"`,
+      `"${(o.kitchenName || '').replace(/"/g, '""')}"`,
+      o.grandTotal,
+      `"${o.paymentMethod || 'UPI'}"`,
+      o.status,
+      `"${(o.items || []).map(i => `${i.quantity}x ${i.name}`).join('; ').replace(/"/g, '""')}"`
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `the_cloud_kitchen_orders_customers_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   if (authChecking) {
     return (
@@ -781,15 +836,26 @@ export default function AdminConsolePage() {
               </button>
             </div>
 
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Search kitchen, owner, FSSAI..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
-              />
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-72">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  placeholder="Search kitchen, owner, FSSAI..."
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                />
+              </div>
+
+              <button
+                onClick={downloadPartnersCSV}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition-all whitespace-nowrap"
+                title="Download Partners Directory as CSV"
+              >
+                <Download className="w-3.5 h-3.5 text-amber-400" />
+                <span>Export Partners CSV</span>
+              </button>
             </div>
           </div>
 
@@ -1157,9 +1223,19 @@ export default function AdminConsolePage() {
       {/* TAB 5: All Orders */}
       {activeTab === 'orders' && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
-          <div className="border-b pb-4">
-            <h2 className="text-lg font-extrabold text-slate-900">Platform Orders Master Feed</h2>
-            <p className="text-xs text-slate-500">Live order transactions across all cloud kitchens</p>
+          <div className="border-b pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">Platform Orders & Customer Records</h2>
+              <p className="text-xs text-slate-500">Live order transactions and customer contact records across all cloud kitchens</p>
+            </div>
+            <button
+              onClick={downloadOrdersCustomersCSV}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition-all shrink-0 w-fit"
+              title="Download Orders & Customer Records as CSV"
+            >
+              <Download className="w-3.5 h-3.5 text-amber-400" />
+              <span>Export Customers & Orders CSV</span>
+            </button>
           </div>
 
           <div className="divide-y divide-slate-100">
