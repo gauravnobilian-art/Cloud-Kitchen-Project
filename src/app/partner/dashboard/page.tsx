@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Store,
   UtensilsCrossed,
@@ -19,11 +20,13 @@ import {
   ShieldCheck,
   RefreshCw,
   Bell,
-  ArrowRight
+  ArrowRight,
+  LogOut
 } from 'lucide-react';
 import { Kitchen, MenuItem, Order } from '@/types';
 
 export default function KitchenDashboardPage() {
+  const router = useRouter();
   const [kitchens, setKitchens] = useState<Kitchen[]>([]);
   const [activeKitchenId, setActiveKitchenId] = useState<string>('');
   const [activeKitchen, setActiveKitchen] = useState<Kitchen | null>(null);
@@ -53,13 +56,23 @@ export default function KitchenDashboardPage() {
       const data = await res.json();
       if (data.success && data.data.length > 0) {
         setKitchens(data.data);
-        if (!activeKitchenId) {
+        const savedKitchenId = localStorage.getItem('partner_kitchen_id');
+        if (savedKitchenId && data.data.some((k: Kitchen) => k.id === savedKitchenId)) {
+          setActiveKitchenId(savedKitchenId);
+        } else if (!activeKitchenId) {
           setActiveKitchenId(data.data[0].id);
         }
       }
     } catch (err) {
       console.error(err);
     }
+  };
+
+  const handlePartnerLogout = async () => {
+    localStorage.removeItem('partner_token');
+    localStorage.removeItem('partner_kitchen_id');
+    await fetch('/api/auth/partner', { method: 'DELETE' });
+    router.push('/partner/login');
   };
 
   useEffect(() => {
@@ -276,6 +289,15 @@ export default function KitchenDashboardPage() {
             <span>Customer View</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
+
+          <button
+            onClick={handlePartnerLogout}
+            className="flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition-colors"
+            title="Sign out of Partner Dashboard"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Logout</span>
+          </button>
         </div>
       </div>
 

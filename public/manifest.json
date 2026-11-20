@@ -1,0 +1,18 @@
+{
+  "name": "The Cloud Kitchen",
+  "short_name": "CloudKitchen",
+  "description": "Direct Food Delivery from Independent Cloud Kitchens with 0% Commission and FSSAI Verification",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ea580c",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

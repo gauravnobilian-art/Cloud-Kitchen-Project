@@ -35,6 +35,7 @@ export async function POST(request: Request) {
       email,
       ownerName,
       upiId,
+      pin,
       fssaiNumber,
       cuisineTypes,
       vegOnly,
@@ -67,6 +68,7 @@ export async function POST(request: Request) {
       email: email || '',
       ownerName,
       upiId: upiId || phone + '@upi',
+      pin: pin ? String(pin).trim() : '1234',
       fssaiNumber: fssaiAnalysis.licenseNumber,
       fssaiDocUrl: fssaiDocUrl || '',
       fssaiStatus: 'pending', // Requires founder review in 1-click

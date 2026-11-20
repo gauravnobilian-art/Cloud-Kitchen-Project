@@ -10,6 +10,7 @@ export interface Kitchen {
   email: string;
   ownerName: string;
   upiId: string;
+  pin: string; // 4-digit secure access PIN for Partner Login
   fssaiNumber: string;
   fssaiDocUrl?: string;
   fssaiStatus: 'pending' | 'verified' | 'rejected';
@@ -78,6 +79,7 @@ export interface Order {
   status: OrderStatus;
   paymentStatus: 'paid' | 'pending';
   paymentMethod: 'UPI' | 'Cash on Delivery';
+  legalConsentAccepted: boolean;
   createdAt: string;
   estimatedDeliveryMinutes: number;
 }

@@ -15,8 +15,7 @@ import {
   QrCode,
   ArrowRight,
   CheckCircle2,
-  UtensilsCrossed,
-  Sparkles
+  Scale
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 
@@ -28,22 +27,23 @@ export default function CartPage() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'Cash on Delivery'>('UPI');
+  const [legalConsentAccepted, setLegalConsentAccepted] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   if (cart.length === 0) {
     return (
       <div className="max-w-md mx-auto px-4 py-24 text-center space-y-4">
-        <div className="w-20 h-20 bg-orange-100 text-brand-600 rounded-3xl mx-auto flex items-center justify-center">
+        <div className="w-20 h-20 bg-stone-100 text-stone-600 rounded-3xl mx-auto flex items-center justify-center">
           <ShoppingBag className="w-10 h-10" />
         </div>
-        <h2 className="text-2xl font-black text-slate-900">Your Cart is Empty</h2>
-        <p className="text-slate-500 text-sm">
-          Looks like you haven&apos;t added any delicious dishes from our cloud kitchens yet.
+        <h2 className="text-2xl font-black text-stone-900">Your Cart is Empty</h2>
+        <p className="text-stone-500 text-xs">
+          Select freshly cooked dishes from our independent cloud kitchens to proceed.
         </p>
         <Link
           href="/"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-bold shadow-md transition-all"
+          className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-bold shadow-md transition-all"
         >
           <span>Explore Kitchens</span>
           <ArrowRight className="w-4 h-4" />
@@ -52,8 +52,8 @@ export default function CartPage() {
     );
   }
 
-  const deliveryFee = 0; // 100% Free delivery
-  const platformFee = 0; // Zero commission / zero fees
+  const deliveryFee = 0; // Free delivery platform feature
+  const platformFee = 0; // 0% commission / zero platform fee
   const grandTotal = subtotal + deliveryFee + platformFee;
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
@@ -61,12 +61,17 @@ export default function CartPage() {
     setErrorMsg('');
 
     if (!customerName.trim() || !customerPhone.trim() || !deliveryAddress.trim()) {
-      setErrorMsg('Please enter your Name, Phone Number, and Delivery Address.');
+      setErrorMsg('Please enter your full Name, Contact Phone, and complete Delivery Address.');
+      return;
+    }
+
+    if (!legalConsentAccepted) {
+      setErrorMsg('You must agree to the Terms of Service and Intermediary Disclaimer to place an order.');
       return;
     }
 
     if (!kitchenId) {
-      setErrorMsg('Invalid kitchen reference. Please re-add items.');
+      setErrorMsg('Invalid kitchen reference. Please re-add dishes.');
       return;
     }
 
@@ -78,6 +83,7 @@ export default function CartPage() {
         deliveryAddress: deliveryAddress.trim(),
         kitchenId,
         paymentMethod,
+        legalConsentAccepted: true,
         items: cart.map(i => ({
           id: i.id,
           name: i.name,
@@ -111,11 +117,11 @@ export default function CartPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-8">
       {/* Title */}
-      <div className="flex items-center justify-between border-b pb-4">
+      <div className="flex items-center justify-between border-b border-stone-200 pb-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900">Review & Checkout</h1>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Ordering from <span className="font-bold text-brand-600">{kitchenName}</span>
+          <h1 className="text-2xl sm:text-3xl font-black text-stone-900">Review & Checkout</h1>
+          <p className="text-xs text-stone-500">
+            Ordering freshly cooked food from <span className="font-bold text-orange-700">{kitchenName}</span>
           </p>
         </div>
         <button
@@ -127,7 +133,7 @@ export default function CartPage() {
       </div>
 
       {errorMsg && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-medium">
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold">
           {errorMsg}
         </div>
       )}
@@ -135,137 +141,151 @@ export default function CartPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {/* Left Column: Delivery Form & Payment */}
         <div className="md:col-span-2 space-y-6">
-          {/* Customer Address Form */}
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
-            <div className="flex items-center gap-2 border-b pb-3">
-              <MapPin className="w-5 h-5 text-brand-600" />
-              <h2 className="font-extrabold text-base text-slate-900">Delivery Address & Details</h2>
+          <div className="bg-white rounded-3xl p-6 sm:p-7 border border-stone-200 shadow-sm space-y-4">
+            <div className="flex items-center gap-2 border-b border-stone-100 pb-3">
+              <MapPin className="w-4 h-4 text-orange-600" />
+              <h2 className="font-extrabold text-sm uppercase tracking-wider text-stone-900">
+                Delivery Details
+              </h2>
             </div>
 
             <form onSubmit={handlePlaceOrder} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-stone-700 mb-1">
                     Your Name *
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <User className="w-4 h-4 text-stone-400 absolute left-3 top-3" />
                     <input
                       type="text"
                       placeholder="e.g. Rahul Sharma"
                       value={customerName}
                       onChange={e => setCustomerName(e.target.value)}
                       required
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                      className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm border border-stone-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Phone Number (for order updates) *
+                  <label className="block text-xs font-bold text-stone-700 mb-1">
+                    Phone Number (for delivery coordination) *
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <Phone className="w-4 h-4 text-stone-400 absolute left-3 top-3" />
                     <input
                       type="tel"
                       placeholder="+91 98765 43210"
                       value={customerPhone}
                       onChange={e => setCustomerPhone(e.target.value)}
                       required
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                      className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm border border-stone-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Complete Address & Landmark *
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Complete Delivery Address & Landmark *
                 </label>
                 <textarea
-                  rows={3}
-                  placeholder="Flat/House No, Building Name, Street, Landmark, Pincode"
+                  rows={2}
+                  placeholder="Flat/Unit, Floor, Building Name, Street, Landmark"
                   value={deliveryAddress}
                   onChange={e => setDeliveryAddress(e.target.value)}
                   required
-                  className="w-full p-3 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                  className="w-full p-3 text-xs sm:text-sm border border-stone-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:outline-none"
                 />
               </div>
 
               {/* Payment Method Selector */}
               <div className="pt-2">
-                <label className="block text-xs font-bold text-slate-700 mb-2">
-                  Select Payment Option
+                <label className="block text-xs font-bold text-stone-700 mb-2">
+                  Payment Method
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div
                     onClick={() => setPaymentMethod('UPI')}
-                    className={`cursor-pointer p-4 rounded-xl border flex items-center justify-between transition-all ${
+                    className={`cursor-pointer p-4 rounded-2xl border flex items-center justify-between transition-all ${
                       paymentMethod === 'UPI'
-                        ? 'border-brand-500 bg-brand-50/50 ring-2 ring-brand-500/20'
-                        : 'border-slate-200 hover:border-slate-300'
+                        ? 'border-orange-500 bg-orange-50/50 ring-2 ring-orange-500/20'
+                        : 'border-stone-200 hover:border-stone-300'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">
+                      <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs">
                         UPI
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-slate-900">Instant UPI Payment</div>
-                        <div className="text-[11px] text-slate-500">GPay, PhonePe, Paytm, BHIM</div>
+                        <div className="text-xs font-bold text-stone-900">Direct UPI Settlement</div>
+                        <div className="text-[11px] text-stone-500">GPay, PhonePe, Paytm, BHIM</div>
                       </div>
                     </div>
                     {paymentMethod === 'UPI' && (
-                      <CheckCircle2 className="w-5 h-5 text-brand-600 shrink-0" />
+                      <CheckCircle2 className="w-5 h-5 text-orange-600 shrink-0" />
                     )}
                   </div>
 
                   <div
                     onClick={() => setPaymentMethod('Cash on Delivery')}
-                    className={`cursor-pointer p-4 rounded-xl border flex items-center justify-between transition-all ${
+                    className={`cursor-pointer p-4 rounded-2xl border flex items-center justify-between transition-all ${
                       paymentMethod === 'Cash on Delivery'
-                        ? 'border-brand-500 bg-brand-50/50 ring-2 ring-brand-500/20'
-                        : 'border-slate-200 hover:border-slate-300'
+                        ? 'border-orange-500 bg-orange-50/50 ring-2 ring-orange-500/20'
+                        : 'border-stone-200 hover:border-stone-300'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs">
+                      <div className="w-8 h-8 rounded-xl bg-stone-100 text-stone-800 flex items-center justify-center font-bold text-xs">
                         COD
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-slate-900">Pay on Delivery</div>
-                        <div className="text-[11px] text-slate-500">Cash / UPI upon delivery</div>
+                        <div className="text-xs font-bold text-stone-900">Pay on Handover</div>
+                        <div className="text-[11px] text-stone-500">Cash / UPI upon delivery</div>
                       </div>
                     </div>
                     {paymentMethod === 'Cash on Delivery' && (
-                      <CheckCircle2 className="w-5 h-5 text-brand-600 shrink-0" />
+                      <CheckCircle2 className="w-5 h-5 text-orange-600 shrink-0" />
                     )}
                   </div>
                 </div>
               </div>
 
-              {/* UPI Simulator notice */}
-              {paymentMethod === 'UPI' && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2 text-xs text-emerald-800">
-                  <QrCode className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>
-                    Zero payment gateway markups! Direct payout connected to kitchen UPI ID.
+              {/* Mandatory Statutory Safe Harbor & Consent Checkbox */}
+              <div className="pt-2 bg-stone-50 p-4 rounded-2xl border border-stone-200/90 space-y-2">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={legalConsentAccepted}
+                    onChange={e => setLegalConsentAccepted(e.target.checked)}
+                    className="w-4 h-4 mt-0.5 text-orange-600 rounded cursor-pointer shrink-0"
+                  />
+                  <span className="text-[11px] text-stone-600 leading-relaxed">
+                    I agree to the{' '}
+                    <Link href="/terms" target="_blank" className="font-bold text-orange-700 underline">
+                      Terms of Service
+                    </Link>
+                    ,{' '}
+                    <Link href="/privacy" target="_blank" className="font-bold text-orange-700 underline">
+                      Privacy Policy
+                    </Link>{' '}
+                    and acknowledge that <strong>The Cloud Kitchen</strong> operates solely as a technology intermediary (under Section 79 of IT Act, 2000). The independent FSSAI-registered kitchen partner ({kitchenName}) holds exclusive legal liability for food preparation, hygiene, quality, packaging, and safety.
                   </span>
-                </div>
-              )}
+                </label>
+              </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-4 rounded-2xl bg-gradient-to-r from-brand-500 via-brand-600 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white font-extrabold text-base shadow-xl shadow-brand-500/20 transition-all flex items-center justify-center gap-2 hover:scale-[1.01]"
+                className="w-full py-4 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-extrabold text-sm shadow-xl transition-all flex items-center justify-center gap-2 hover:scale-[1.01]"
               >
                 {submitting ? (
-                  <span>Processing Order...</span>
+                  <span>Dispatching Order to Kitchen...</span>
                 ) : (
                   <>
-                    <span>Place Order · ₹{grandTotal}</span>
-                    <ArrowRight className="w-5 h-5" />
+                    <span>Confirm & Place Order · ₹{grandTotal}</span>
+                    <ArrowRight className="w-4 h-4 text-orange-400" />
                   </>
                 )}
               </button>
@@ -275,48 +295,48 @@ export default function CartPage() {
 
         {/* Right Column: Order Items & Pricing Breakdown */}
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
-            <h2 className="font-extrabold text-base text-slate-900 border-b pb-3">
-              Order Summary ({cart.length} items)
+          <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm space-y-4">
+            <h2 className="font-extrabold text-sm uppercase tracking-wider text-stone-900 border-b border-stone-100 pb-3">
+              Order Breakdown ({cart.length} dishes)
             </h2>
 
             {/* Items List */}
-            <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto space-y-2 pr-1">
+            <div className="divide-y divide-stone-100 max-h-72 overflow-y-auto space-y-2 pr-1">
               {cart.map(item => (
                 <div key={item.id} className="pt-2 flex items-center justify-between text-xs">
                   <div className="space-y-0.5 flex-1 pr-2">
                     <div className="flex items-center gap-1.5">
                       <div
-                        className={`w-2.5 h-2.5 rounded-full ${
+                        className={`w-2 h-2 rounded-full ${
                           item.isVeg ? 'bg-emerald-600' : 'bg-rose-600'
                         }`}
                       />
-                      <span className="font-bold text-slate-800 line-clamp-1">{item.name}</span>
+                      <span className="font-bold text-stone-800 line-clamp-1">{item.name}</span>
                     </div>
-                    <div className="text-slate-400">₹{item.price} each</div>
+                    <div className="text-stone-400">₹{item.price} each</div>
                   </div>
 
                   <div className="flex items-center gap-2">
                     {/* Stepper */}
-                    <div className="flex items-center border border-slate-200 rounded-lg bg-slate-50 px-1 py-0.5">
+                    <div className="flex items-center border border-stone-200 rounded-lg bg-stone-50 px-1 py-0.5">
                       <button
                         onClick={() => updateQuantity(item.id, -1)}
-                        className="p-1 hover:text-brand-600"
+                        className="p-1 hover:text-orange-600"
                         aria-label="Decrease"
                       >
                         <Minus className="w-3 h-3" />
                       </button>
-                      <span className="px-1.5 font-bold text-slate-800">{item.quantity}</span>
+                      <span className="px-1.5 font-bold text-stone-800">{item.quantity}</span>
                       <button
                         onClick={() => updateQuantity(item.id, 1)}
-                        className="p-1 hover:text-brand-600"
+                        className="p-1 hover:text-orange-600"
                         aria-label="Increase"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
                     </div>
 
-                    <div className="font-bold text-slate-900 w-12 text-right">
+                    <div className="font-bold text-stone-900 w-12 text-right">
                       ₹{item.price * item.quantity}
                     </div>
                   </div>
@@ -325,31 +345,31 @@ export default function CartPage() {
             </div>
 
             {/* Bill Details */}
-            <div className="border-t pt-4 space-y-2 text-xs">
-              <div className="flex justify-between text-slate-600">
-                <span>Item Total</span>
-                <span className="font-semibold text-slate-900">₹{subtotal}</span>
+            <div className="border-t border-stone-100 pt-4 space-y-2 text-xs">
+              <div className="flex justify-between text-stone-600">
+                <span>Food Item Total</span>
+                <span className="font-bold text-stone-900">₹{subtotal}</span>
               </div>
-              <div className="flex justify-between text-emerald-600 font-medium">
-                <span>Delivery Partner Fee</span>
-                <span className="font-bold uppercase tracking-wide">Free (Direct)</span>
+              <div className="flex justify-between text-emerald-700 font-semibold">
+                <span>Direct Kitchen Delivery</span>
+                <span className="uppercase">₹0 (Included)</span>
               </div>
-              <div className="flex justify-between text-emerald-600 font-medium">
+              <div className="flex justify-between text-emerald-700 font-semibold">
                 <span>Platform Commission</span>
-                <span className="font-bold">₹0 (Zero Cuts)</span>
+                <span>₹0 (0% Markups)</span>
               </div>
-              <div className="border-t pt-2 flex justify-between text-sm font-extrabold text-slate-900">
-                <span>To Pay</span>
-                <span className="text-brand-600 text-base">₹{grandTotal}</span>
+              <div className="border-t border-stone-100 pt-2 flex justify-between text-sm font-black text-stone-900">
+                <span>Grand Total</span>
+                <span className="text-orange-700 text-base">₹{grandTotal}</span>
               </div>
             </div>
 
-            <div className="bg-slate-50 rounded-xl p-3 text-[11px] text-slate-500 space-y-1">
-              <div className="flex items-center gap-1 font-bold text-slate-700">
+            <div className="bg-stone-50 rounded-xl p-3 text-[11px] text-stone-500 space-y-1">
+              <div className="flex items-center gap-1 font-bold text-stone-700">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>100% Direct Payout Guarantee</span>
+                <span>100% Payout Directly to Kitchen</span>
               </div>
-              <p>Your payment goes straight to the cloud kitchen chef, supporting local food creators.</p>
+              <p>Your payment directly funds home chefs and local culinary entrepreneurs.</p>
             </div>
           </div>
         </div>

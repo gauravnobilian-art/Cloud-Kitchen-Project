@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -25,6 +26,7 @@ import {
   Calendar,
   Lock,
   ArrowRight,
+  LogOut,
   HelpCircle
 } from 'lucide-react';
 import {
@@ -37,6 +39,8 @@ import {
 } from '@/types';
 
 export default function AdminConsolePage() {
+  const router = useRouter();
+  const [authChecking, setAuthChecking] = useState(true);
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [kitchens, setKitchens] = useState<Kitchen[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -86,10 +90,38 @@ export default function AdminConsolePage() {
   };
 
   useEffect(() => {
-    loadData();
+    const token = localStorage.getItem('admin_token');
+    if (!token) {
+      router.push('/admin/login');
+      return;
+    }
+
+    // Verify token
+    fetch('/api/auth/admin', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then(res => {
+        if (!res.ok) {
+          localStorage.removeItem('admin_token');
+          router.push('/admin/login');
+        } else {
+          setAuthChecking(false);
+          loadData();
+        }
+      })
+      .catch(() => {
+        router.push('/admin/login');
+      });
+
     const interval = setInterval(loadData, 15000);
     return () => clearInterval(interval);
   }, []);
+
+  const handleLogout = async () => {
+    localStorage.removeItem('admin_token');
+    await fetch('/api/auth/admin', { method: 'DELETE' });
+    router.push('/admin/login');
+  };
 
   // Trigger Autonomous AI Sweep
   const triggerAutonomousSweep = async () => {
@@ -190,6 +222,17 @@ export default function AdminConsolePage() {
     return matchesFilter && matchesSearch;
   });
 
+  if (authChecking) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <div className="w-10 h-10 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs text-stone-500 font-bold">Verifying Administrator Access...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Top Banner: 1-Man Ops Status */}
@@ -231,6 +274,15 @@ export default function AdminConsolePage() {
             title="Refresh All Metrics"
           >
             <RefreshCw className="w-4 h-4" />
+          </button>
+
+          <button
+            onClick={handleLogout}
+            className="p-3 bg-rose-950/80 hover:bg-rose-900 text-rose-300 hover:text-white rounded-2xl border border-rose-800/60 transition-colors flex items-center justify-center gap-1.5 text-xs font-bold"
+            title="Logout of Admin Console"
+          >
+            <LogOut className="w-4 h-4" />
+            <span className="hidden sm:inline">Logout</span>
           </button>
         </div>
       </div>

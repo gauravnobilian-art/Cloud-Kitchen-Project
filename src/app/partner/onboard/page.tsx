@@ -45,6 +45,8 @@ export default function OnboardKitchenPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [upiId, setUpiId] = useState('');
+  const [pin, setPin] = useState('1234');
+  const [fboLegalCertified, setFboLegalCertified] = useState(false);
 
   // Compliance
   const [fssaiNumber, setFssaiNumber] = useState('');
@@ -74,8 +76,8 @@ export default function OnboardKitchenPage() {
       }
       setStep(2);
     } else if (step === 2) {
-      if (!ownerName.trim() || !phone.trim() || !upiId.trim()) {
-        setErrorMsg('Please enter Owner Name, Phone number, and UPI ID for payouts.');
+      if (!ownerName.trim() || !phone.trim() || !upiId.trim() || !pin.trim() || pin.length < 4) {
+        setErrorMsg('Please enter Owner Name, Phone number, UPI ID, and a 4-digit access PIN.');
         return;
       }
       setStep(3);
@@ -84,8 +86,8 @@ export default function OnboardKitchenPage() {
         setErrorMsg('A valid 14-digit FSSAI License Number is mandatory for onboarding.');
         return;
       }
-      if (!hygieneChecked || !packagingChecked || !tempChecked) {
-        setErrorMsg('Please review and certify all mandatory food hygiene declarations.');
+      if (!hygieneChecked || !packagingChecked || !tempChecked || !fboLegalCertified) {
+        setErrorMsg('Please certify all mandatory food hygiene declarations and statutory FBO liability terms.');
         return;
       }
       setStep(4);
@@ -115,6 +117,7 @@ export default function OnboardKitchenPage() {
         phone: phone.trim(),
         email: email.trim(),
         upiId: upiId.trim(),
+        pin: pin.trim(),
         fssaiNumber: fssaiNumber.trim(),
       };
 
@@ -364,16 +367,30 @@ export default function OnboardKitchenPage() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Email Address
+                  4-Digit Access PIN (for logging into Kitchen Portal) *
                 </label>
                 <input
-                  type="email"
-                  placeholder="chef@kitchen.com"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  className="w-full p-3 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                  type="password"
+                  maxLength={4}
+                  placeholder="e.g. 1234"
+                  value={pin}
+                  onChange={e => setPin(e.target.value)}
+                  className="w-full p-3 text-sm font-mono tracking-widest border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Email Address
+              </label>
+              <input
+                type="email"
+                placeholder="chef@kitchen.com"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                className="w-full p-3 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+              />
             </div>
 
             <div className="bg-brand-50/70 border border-brand-200 rounded-2xl p-5 space-y-3">
@@ -545,6 +562,18 @@ export default function OnboardKitchenPage() {
                   I understand that our FSSAI license will be reviewed by the admin team, and compliance audits run automatically.
                 </span>
               </label>
+
+              <label className="flex items-start gap-3 p-3 bg-amber-50/80 rounded-xl border border-amber-300 cursor-pointer hover:bg-amber-100/70 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={fboLegalCertified}
+                  onChange={e => setFboLegalCertified(e.target.checked)}
+                  className="w-4 h-4 mt-0.5 text-orange-600 rounded"
+                />
+                <span className="text-xs text-amber-950 font-medium leading-snug">
+                  <strong>Statutory FBO Legal Warranty:</strong> I certify under penalty of law that I am the authorized Food Business Operator (FBO) holding valid FSSAI registration. I assume exclusive civil, regulatory, and penal liability for food safety, hygiene, preparation quality, weights, packaging, and direct customer tax liabilities pursuant to Sections 26 & 27 of the FSS Act, 2006.
+                </span>
+              </label>
             </div>
           </div>
 
@@ -656,7 +685,7 @@ export default function OnboardKitchenPage() {
               Application Dispatched
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              Welcome to RasoiCloud, {successData.data?.name}!
+              Welcome to The Cloud Kitchen, {successData.data?.name}!
             </h2>
             <p className="text-sm text-slate-500 max-w-md mx-auto">
               Your cloud kitchen onboarding application has been submitted and an instant alert was dispatched to the founder&apos;s Telegram console.

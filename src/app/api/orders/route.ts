@@ -25,6 +25,7 @@ export async function POST(request: Request) {
       kitchenId,
       items,
       paymentMethod,
+      legalConsentAccepted,
     } = body;
 
     if (!customerName || !customerPhone || !deliveryAddress || !kitchenId || !items || !items.length) {
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
       status: 'placed',
       paymentStatus: 'paid', // UPI / Mock Paid
       paymentMethod: paymentMethod || 'UPI',
+      legalConsentAccepted: Boolean(legalConsentAccepted),
       createdAt: new Date().toISOString(),
       estimatedDeliveryMinutes: kitchen?.preparationTimeMinutes ? kitchen.preparationTimeMinutes + 15 : 30,
     };

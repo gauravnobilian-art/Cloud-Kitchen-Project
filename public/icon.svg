@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#c2410c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="128" fill="url(#grad)"/>
+  <g fill="#ffffff" transform="translate(96, 96)">
+    <!-- Cloud & Chef Hat Silhouette -->
+    <path d="M260 140c0-44.2-35.8-80-80-80-33.1 0-61.4 20.1-73.4 48.8C98.4 104.2 87.6 102 76 102c-42 0-76 34-76 76 0 10.4 2.1 20.3 5.9 29.3C-1.2 218.6-8 234.6-8 252c0 48.6 39.4 88 88 88h180c44.2 0 80-35.8 80-80 0-41.2-31.2-75.1-71.2-79.3.8-3.5 1.2-7 1.2-10.7z" opacity="0.25"/>
+    <path d="M160 32c-35.3 0-66.2 18.2-84.1 46C65.5 73.1 53.1 70 40 70 17.9 70 0 87.9 0 110c0 14.5 7.7 27.2 19.3 34.2C10.2 153.8 4 167.9 4 184c0 33.1 26.9 60 60 60h192c33.1 0 60-26.9 60-60 0-26.7-17.5-49.3-41.6-56.9 3.6-8.3 5.6-17.5 5.6-27.1 0-35.3-28.7-64-64-64-11.8 0-22.9 3.2-32.5 8.8C226.7 40.5 195.8 32 160 32z" fill="#ffffff"/>
+    <!-- Utensils Accent -->
+    <path d="M100 280h120v24H100z" fill="#fef3c7" opacity="0.9" rx="12"/>
+    <circle cx="160" cy="190" r="14" fill="#ea580c"/>
+    <circle cx="120" cy="190" r="10" fill="#ea580c"/>
+    <circle cx="200" cy="190" r="10" fill="#ea580c"/>
+  </g>
+</svg>

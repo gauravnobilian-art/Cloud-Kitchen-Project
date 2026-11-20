@@ -1,4 +1,4 @@
-# 🍳 RasoiCloud - 100% Online, 1-Man Cloud Kitchen & Food Ordering Platform
+# 🍳 The Cloud Kitchen - 100% Online, 1-Man Cloud Kitchen & Food Ordering Platform
 
 > An autonomous, zero-marginal-cost food delivery and cloud kitchen management platform built for indie founders. Inspired by Swiggy/Zomato, but designed with **0% commission**, direct UPI payouts, automated **14-digit FSSAI food license verification**, and **Autonomous AI Agents** with **Telegram notifications**.
 
@@ -32,7 +32,7 @@
 
 ## 🛡️ FSSAI Verification Engine
 
-Every food business in India requires a 14-digit FSSAI license under the Food Safety and Standards Act. RasoiCloud includes a built-in AI parser:
+Every food business in India requires a 14-digit FSSAI license under the Food Safety and Standards Act. The Cloud Kitchen includes a built-in AI parser:
 1. **Digit 1**: Classification (1 = Small Food Business / State Registration, 2 = Central License).
 2. **Digits 2–3**: State Code mapping across all Indian States & Union Territories (e.g. `07` for Delhi, `27` for Maharashtra, `29` for Karnataka, `33` for Tamil Nadu).
 3. **Digits 4–5**: Issuance / Enrollment Year.
@@ -45,10 +45,10 @@ Every food business in India requires a 14-digit FSSAI license under the Food Sa
 
 1. Open Telegram on your phone or desktop.
 2. Search for `@BotFather` and click **Start**.
-3. Type `/newbot` and follow instructions to name your bot (e.g., `RasoiCloudAlertsBot`).
+3. Type `/newbot` and follow instructions to name your bot (e.g., `TheCloudKitchenAlertsBot`).
 4. Copy the HTTP API **Bot Token** (e.g., `7182948291:AAHkd9283749283...`).
 5. To get your **Chat ID**, search for `@userinfobot` or `@raw_data_bot` and click **Start** to copy your numerical ID (e.g., `1029384756`).
-6. Navigate to `/admin` ➔ **Telegram Alerts** tab in RasoiCloud, paste the credentials, toggle **Enable**, and click **Save & Send Test Alert**.
+6. Navigate to `/admin` ➔ **Telegram Alerts** tab in The Cloud Kitchen, paste the credentials, toggle **Enable**, and click **Save & Send Test Alert**.
 
 ---
 
