@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
-import { authenticateKitchenPartner, verifySessionToken } from '@/lib/auth';
+import {
+  requestPartnerOTP,
+  verifyPartnerOTP,
+  verifySessionToken,
+  sanitizeKitchen
+} from '@/lib/auth';
 import { getKitchenById } from '@/lib/storage';
 
 export async function GET(request: Request) {
@@ -11,27 +16,19 @@ export async function GET(request: Request) {
       return NextResponse.json({ authenticated: false }, { status: 401 });
     }
 
-    // Decode kitchenId
+    // Decode kitchenId from payload "partner:kitch-xxx"
     const decoded = Buffer.from(token, 'base64').toString('utf-8');
     const [payload] = decoded.split(':');
     const kitchenId = payload.replace('partner:', '');
 
     const kitchen = getKitchenById(kitchenId);
     if (!kitchen) {
-      return NextResponse.json({ authenticated: false }, { status: 401 });
+      return NextResponse.json({ authenticated: false, error: 'Kitchen not found' }, { status: 401 });
     }
 
     return NextResponse.json({
       authenticated: true,
-      kitchen: {
-        id: kitchen.id,
-        name: kitchen.name,
-        ownerName: kitchen.ownerName,
-        phone: kitchen.phone,
-        fssaiStatus: kitchen.fssaiStatus,
-        subscriptionStatus: kitchen.subscriptionStatus,
-        isOpen: kitchen.isOpen,
-      },
+      kitchen: sanitizeKitchen(kitchen),
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Server error';
@@ -42,41 +39,79 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { phone, pin } = body;
+    const { action, phone, otp, channel } = body;
 
-    if (!phone || !pin) {
-      return NextResponse.json(
-        { success: false, error: 'Please enter registered mobile number and 4-digit PIN.' },
-        { status: 400 }
-      );
-    }
+    // 1. REQUEST OTP STEP
+    if (action === 'request_otp') {
+      if (!phone) {
+        return NextResponse.json(
+          { success: false, error: 'Please enter your registered mobile number.' },
+          { status: 400 }
+        );
+      }
 
-    const result = authenticateKitchenPartner(phone, pin);
-    if (!result.success) {
-      return NextResponse.json({ success: false, error: result.message }, { status: 401 });
-    }
+      const otpResult = await requestPartnerOTP(phone, channel || 'whatsapp');
+      if (!otpResult.success) {
+        return NextResponse.json(
+          { success: false, error: otpResult.message },
+          { status: 404 }
+        );
+      }
 
-    const response = NextResponse.json({
-      success: true,
-      token: result.token,
-      kitchen: result.kitchen,
-      message: 'Kitchen partner authenticated successfully.',
-    });
-
-    if (result.token) {
-      response.cookies.set({
-        name: 'the_cloud_kitchen_partner_token',
-        value: result.token,
-        httpOnly: false,
-        path: '/',
-        maxAge: 7 * 24 * 60 * 60,
-        sameSite: 'lax',
+      return NextResponse.json({
+        success: true,
+        message: otpResult.message,
+        channel: otpResult.channel,
+        kitchenName: otpResult.kitchenName,
+        maskedDestination: otpResult.maskedDestination,
+        devHintOtp: otpResult.devHintOtp,
       });
     }
 
-    return response;
+    // 2. VERIFY OTP STEP (Default or explicit action)
+    if (action === 'verify_otp' || otp) {
+      if (!phone || !otp) {
+        return NextResponse.json(
+          { success: false, error: 'Please provide both mobile number and 6-digit OTP.' },
+          { status: 400 }
+        );
+      }
+
+      const verifyResult = verifyPartnerOTP(phone, otp);
+      if (!verifyResult.success) {
+        return NextResponse.json(
+          { success: false, error: verifyResult.message },
+          { status: 401 }
+        );
+      }
+
+      const response = NextResponse.json({
+        success: true,
+        token: verifyResult.token,
+        kitchen: verifyResult.kitchen,
+        message: 'Kitchen partner authenticated successfully via OTP.',
+      });
+
+      if (verifyResult.token) {
+        response.cookies.set({
+          name: 'the_cloud_kitchen_partner_token',
+          value: verifyResult.token,
+          httpOnly: false,
+          path: '/',
+          maxAge: 7 * 24 * 60 * 60,
+          sameSite: 'lax',
+        });
+      }
+
+      return response;
+    }
+
+    return NextResponse.json(
+      { success: false, error: 'Invalid action. Supported actions: request_otp, verify_otp' },
+      { status: 400 }
+    );
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Server error';
+    const msg = err instanceof Error ? err.message : 'Server error in partner auth';
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }

@@ -4,16 +4,13 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  UtensilsCrossed,
   ShoppingBag,
   ChefHat,
-  ShieldCheck,
   Menu,
   X,
-  Sparkles,
-  Store,
   Download,
-  Lock
+  MapPin,
+  UtensilsCrossed
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import InstallAppModal from './InstallAppModal';
@@ -23,6 +20,14 @@ export default function Navbar() {
   const { totalCount, subtotal } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [installModalOpen, setInstallModalOpen] = useState(false);
+
+  // If we are inside /admin or /partner dashboard, we don't show the customer navbar
+  const isAdminRoute = pathname?.startsWith('/admin');
+  const isPartnerDashboard = pathname?.startsWith('/partner/dashboard');
+
+  if (isAdminRoute || isPartnerDashboard) {
+    return null; // Admin and Kitchen Partners have their own specialized management dashboards!
+  }
 
   const isActive = (path: string) => {
     if (path === '/' && pathname === '/') return true;
@@ -35,7 +40,7 @@ export default function Navbar() {
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-xs transition-all">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            {/* Logo & Brand Name: The Cloud Kitchen */}
+            {/* Customer Logo & Brand Name */}
             <Link href="/" className="flex items-center gap-2.5 group">
               <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-white shadow-md shadow-orange-500/15 group-hover:scale-105 transition-transform">
                 <ChefHat className="w-5 h-5" />
@@ -46,71 +51,62 @@ export default function Navbar() {
                     The Cloud <span className="text-orange-600 font-extrabold">Kitchen</span>
                   </span>
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200">
-                    FSSAI Intermediary
+                    Direct Desi Food
                   </span>
                 </div>
                 <p className="text-[11px] text-stone-500 font-medium">
-                  Direct Home Chefs & Cloud Kitchens · 0% Commission
+                  Verified Local Home Chefs · 0% Aggregator Markups
                 </p>
               </div>
             </Link>
 
-            {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-1">
+            {/* Desktop Customer Navigation - STRICTLY CUSTOMER FOCUSED */}
+            <nav className="hidden md:flex items-center gap-1.5">
               <Link
                 href="/"
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
                   isActive('/') && pathname === '/'
                     ? 'bg-stone-100 text-stone-900'
                     : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
                 }`}
               >
-                Browse Kitchens
+                Explore Kitchens
               </Link>
 
+              <Link
+                href="/?category=North Indian"
+                className="px-3 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-50"
+              >
+                Ghar Ki Thalis
+              </Link>
+
+              <Link
+                href="/?category=Biryani"
+                className="px-3 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-50"
+              >
+                Dum Biryani
+              </Link>
+
+              <Link
+                href="/?category=Satvik"
+                className="px-3 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-50"
+              >
+                Satvik & Jain
+              </Link>
+
+              {/* Discrete Partner link */}
               <Link
                 href="/partner/onboard"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
-                  isActive('/partner/onboard')
-                    ? 'bg-orange-50 text-orange-700'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
-                }`}
+                className="flex items-center gap-1.5 ml-2 px-3.5 py-2 rounded-xl text-xs font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 transition-colors"
               >
                 <ChefHat className="w-3.5 h-3.5 text-orange-600" />
-                <span>Start Your Kitchen</span>
-                <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
-                  ₹501 Setup
-                </span>
-              </Link>
-
-              <Link
-                href="/partner/login"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
-                  isActive('/partner') && !isActive('/partner/onboard')
-                    ? 'bg-stone-100 text-stone-900'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
-                }`}
-              >
-                <Store className="w-3.5 h-3.5 text-stone-500" />
-                <span>Kitchen Portal (KDS)</span>
-              </Link>
-
-              <Link
-                href="/admin"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
-                  isActive('/admin')
-                    ? 'bg-purple-50 text-purple-700'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
-                }`}
-              >
-                <Lock className="w-3.5 h-3.5 text-purple-600" />
-                <span>Admin Console</span>
+                <span>Partner With Us</span>
               </Link>
 
               {/* Install PWA / Desktop App Button */}
               <button
                 onClick={() => setInstallModalOpen(true)}
-                className="flex items-center gap-1.5 ml-1 px-3 py-1.5 rounded-xl text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-200/80 transition-all hover:scale-102"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-colors"
                 title="Save on Desktop or Android phone"
               >
                 <Download className="w-3.5 h-3.5 text-orange-600" />
@@ -118,16 +114,16 @@ export default function Navbar() {
               </button>
             </nav>
 
-            {/* Cart & Actions */}
+            {/* Cart & Mobile Hamburger */}
             <div className="flex items-center gap-3">
               <Link
                 href="/cart"
-                className="relative flex items-center gap-2 px-3.5 py-2 rounded-xl bg-stone-900 text-white hover:bg-stone-800 transition-all shadow-sm"
+                className="relative flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-stone-900 text-white hover:bg-stone-800 transition-all shadow-sm"
               >
                 <ShoppingBag className="w-4 h-4 text-orange-400" />
-                <span className="text-xs font-bold hidden sm:inline">Cart</span>
+                <span className="text-xs font-bold hidden sm:inline">My Cart</span>
                 {totalCount > 0 ? (
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <span className="w-5 h-5 bg-orange-600 text-white text-[11px] font-black rounded-full flex items-center justify-center">
                       {totalCount}
                     </span>
@@ -138,7 +134,6 @@ export default function Navbar() {
                 )}
               </Link>
 
-              {/* Mobile menu toggle */}
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="md:hidden p-2 rounded-xl text-stone-600 hover:bg-stone-100 transition-colors"
@@ -150,59 +145,65 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Mobile Menu Dropdown */}
+        {/* Mobile Customer Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white border-b border-stone-200 px-4 pt-2 pb-4 space-y-1 text-sm font-medium">
+          <div className="md:hidden bg-white border-b border-stone-200 px-4 pt-2 pb-4 space-y-1 text-xs font-bold">
             <Link
               href="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-xl text-stone-800 hover:bg-stone-50"
+              className="block px-3 py-2.5 rounded-xl text-stone-800 hover:bg-stone-50"
             >
-              Browse Kitchens
+              Explore Kitchens
+            </Link>
+            <Link
+              href="/?category=North Indian"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2.5 rounded-xl text-stone-600 hover:bg-stone-50"
+            >
+              Ghar Ki Thalis
+            </Link>
+            <Link
+              href="/?category=Biryani"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2.5 rounded-xl text-stone-600 hover:bg-stone-50"
+            >
+              Dum Biryani
+            </Link>
+            <Link
+              href="/?category=Satvik"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2.5 rounded-xl text-stone-600 hover:bg-stone-50"
+            >
+              Satvik & Jain Meals
             </Link>
             <Link
               href="/partner/onboard"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center justify-between px-3 py-2 rounded-xl text-orange-700 hover:bg-orange-50"
+              className="flex items-center justify-between px-3 py-2.5 rounded-xl text-orange-700 bg-orange-50 hover:bg-orange-100"
             >
-              <span className="flex items-center gap-2 font-bold">
-                <ChefHat className="w-4 h-4" /> Start Your Kitchen
+              <span className="flex items-center gap-2">
+                <ChefHat className="w-4 h-4" /> Partner With Us (Chef Signup)
               </span>
-              <span className="text-xs font-extrabold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">
+              <span className="text-[10px] font-extrabold bg-orange-200 text-orange-900 px-1.5 py-0.5 rounded">
                 ₹501 Setup
               </span>
-            </Link>
-            <Link
-              href="/partner/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl text-stone-800 hover:bg-stone-50"
-            >
-              <Store className="w-4 h-4 text-stone-500" /> Kitchen Partner Login
-            </Link>
-            <Link
-              href="/admin"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl text-purple-700 hover:bg-purple-50 font-bold"
-            >
-              <Lock className="w-4 h-4" /> Founder Admin Console
             </Link>
             <button
               onClick={() => {
                 setMobileMenuOpen(false);
                 setInstallModalOpen(true);
               }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-stone-800 bg-stone-100 hover:bg-stone-200"
+              className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-stone-700 bg-stone-100 hover:bg-stone-200"
             >
-              <span className="flex items-center gap-2 font-bold">
-                <Download className="w-4 h-4 text-orange-600" /> Save as Mobile / Desktop App
+              <span className="flex items-center gap-2">
+                <Download className="w-4 h-4 text-orange-600" /> Save App on Desktop & Android
               </span>
-              <span className="text-[10px] font-bold bg-white px-2 py-0.5 rounded border">PWA</span>
+              <span className="text-[10px] font-bold bg-white px-1.5 py-0.5 rounded border">PWA</span>
             </button>
           </div>
         )}
       </header>
 
-      {/* App Install Modal */}
       <InstallAppModal
         isOpen={installModalOpen}
         onClose={() => setInstallModalOpen(false)}

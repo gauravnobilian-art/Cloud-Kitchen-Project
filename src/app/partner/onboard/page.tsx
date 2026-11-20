@@ -45,7 +45,7 @@ export default function OnboardKitchenPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [upiId, setUpiId] = useState('');
-  const [pin, setPin] = useState('1234');
+  const [pin, setPin] = useState('');
   const [fboLegalCertified, setFboLegalCertified] = useState(false);
 
   // Compliance
@@ -372,7 +372,7 @@ export default function OnboardKitchenPage() {
                 <input
                   type="password"
                   maxLength={4}
-                  placeholder="e.g. 1234"
+                  placeholder="••••"
                   value={pin}
                   onChange={e => setPin(e.target.value)}
                   className="w-full p-3 text-sm font-mono tracking-widest border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"

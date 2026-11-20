@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     let testResult = null;
     if (testMessage) {
       testResult = await sendTelegramMessage(
-        `🚀 <b>TELEGRAM NOTIFICATION LINK VERIFIED!</b>\n\nYour 1-man Cloud Kitchen platform is connected. You will now receive instant alerts for new kitchens, FSSAI reviews, orders, and ₹599 subscription payments!`
+        `🚀 <b>TELEGRAM NOTIFICATION LINK VERIFIED!</b>\n\nYour 1-man Cloud Kitchen platform is connected. You will now receive instant alerts for new kitchens, FSSAI reviews, orders, and ₹501 onboarding / ₹201 monthly pass payments!`
       );
     }
 

@@ -20,7 +20,7 @@
       "subscriptionStatus": "active",
       "onboardingFeePaid": true,
       "monthlyFeeAmount": 201,
-      "subscriptionExpiresAt": "2026-12-14T14:55:12.115Z",
+      "subscriptionExpiresAt": "2027-01-13T14:55:12.115Z",
       "subscriptionStartedAt": "2025-09-10T10:00:00.000Z",
       "isOpen": true,
       "preparationTimeMinutes": 20,
@@ -37,13 +37,13 @@
       "createdAt": "2025-09-10T10:00:00.000Z",
       "ranking": {
         "tenureMonths": 14,
-        "ordersFulfilled": 480,
+        "ordersFulfilled": 481,
         "ordersRejected": 4,
         "fulfillmentRate": 99,
         "customerRating": 4.9,
         "ratingCount": 420,
-        "totalOrdersCompleted": 480,
-        "subscriptionDueDate": "2026-12-14T14:55:12.115Z",
+        "totalOrdersCompleted": 481,
+        "subscriptionDueDate": "2027-01-13T14:55:12.115Z",
         "isPaymentOverdue": false,
         "daysOverdue": 0,
         "visibilityScore": 99,
@@ -72,7 +72,7 @@
       "monthlyFeeAmount": 201,
       "subscriptionExpiresAt": "2026-12-08T14:55:12.137Z",
       "subscriptionStartedAt": "2025-11-01T12:00:00.000Z",
-      "isOpen": true,
+      "isOpen": false,
       "preparationTimeMinutes": 30,
       "rating": 4.8,
       "ratingCount": 580,
@@ -96,7 +96,7 @@
         "subscriptionDueDate": "2026-12-08T14:55:12.137Z",
         "isPaymentOverdue": false,
         "daysOverdue": 0,
-        "visibilityScore": 93,
+        "visibilityScore": 88,
         "rankTier": "Top Bharat Kitchen"
       }
     },
@@ -122,7 +122,7 @@
       "monthlyFeeAmount": 201,
       "subscriptionExpiresAt": "2026-12-18T14:55:12.137Z",
       "subscriptionStartedAt": "2026-01-15T15:30:00.000Z",
-      "isOpen": true,
+      "isOpen": false,
       "preparationTimeMinutes": 20,
       "rating": 4.9,
       "ratingCount": 230,
@@ -146,7 +146,7 @@
         "subscriptionDueDate": "2026-12-18T14:55:12.137Z",
         "isPaymentOverdue": false,
         "daysOverdue": 0,
-        "visibilityScore": 99,
+        "visibilityScore": 94,
         "rankTier": "Top Bharat Kitchen"
       }
     },
@@ -399,6 +399,32 @@
   ],
   "orders": [
     {
+      "id": "ORD-9371",
+      "customerName": "Vikram Aditya",
+      "customerPhone": "+91 99887 76655",
+      "deliveryAddress": "Flat 402, Lotus Towers, Indirapuram, Ghaziabad",
+      "kitchenId": "kitch-101",
+      "kitchenName": "Maa Ki Rasoi",
+      "items": [
+        {
+          "price": 189,
+          "quantity": 2,
+          "name": "Ghar Ki Shahi Thali",
+          "id": "m-101"
+        }
+      ],
+      "itemTotal": 378,
+      "deliveryFee": 0,
+      "platformFee": 0,
+      "grandTotal": 378,
+      "status": "placed",
+      "paymentStatus": "paid",
+      "paymentMethod": "UPI (Direct to Chef)",
+      "legalConsentAccepted": false,
+      "createdAt": "2026-11-20T15:32:25.343Z",
+      "estimatedDeliveryMinutes": 35
+    },
+    {
       "id": "ORD-8921",
       "customerName": "Rahul Verma",
       "customerPhone": "+91 98200 11223",
@@ -469,6 +495,19 @@
   ],
   "subscriptions": [
     {
+      "id": "SUB-4893",
+      "kitchenId": "kitch-101",
+      "kitchenName": "Maa Ki Rasoi",
+      "amount": 201,
+      "type": "monthly_201",
+      "planName": "Monthly Active Listing Pass (₹201/mo)",
+      "status": "active",
+      "startDate": "2026-11-20",
+      "validUntil": "2027-01-13",
+      "paymentRef": "UPI-ADVANCE-PAY-9921",
+      "createdAt": "2026-11-20T15:50:51.227Z"
+    },
+    {
       "id": "SUB-501",
       "kitchenId": "kitch-101",
       "kitchenName": "Maa Ki Rasoi",
@@ -514,6 +553,81 @@
     "isEnabled": false
   },
   "aiLogs": [
+    {
+      "id": "tg-1795189851256",
+      "timestamp": "2026-11-20T15:50:51.256Z",
+      "agentName": "Telegram Bot Dispatcher",
+      "action": "Simulated Notification",
+      "details": "💳 PAYMENT RECEIVED!\n━━━━━━━━━━━━━━━━━━━━\nKitchen: Maa Ki Rasoi\nAmount: ₹201\nPlan: ₹201 Monthly Active Pass\nRef ID: UPI-ADVANCE-PAY-9921\nVisibility St...",
+      "status": "info"
+    },
+    {
+      "id": "log-sub-pay-1795189851241",
+      "timestamp": "2026-11-20T15:50:51.241Z",
+      "agentName": "Subscription Guardian Agent",
+      "action": "Payment Captured",
+      "targetId": "kitch-101",
+      "details": "Received ₹201 fee for Maa Ki Rasoi (Ref: UPI-ADVANCE-PAY-9921). Visibility score restored and valid until 2027-01-13.",
+      "status": "success"
+    },
+    {
+      "id": "tg-1795189816088",
+      "timestamp": "2026-11-20T15:50:16.088Z",
+      "agentName": "Telegram Bot Dispatcher",
+      "action": "Simulated Notification",
+      "details": "🔐 PARTNER LOGIN OTP DISPATCHED\n\nKitchen: Maa Ki Rasoi\nPhone: +91 9811234567\nChannel: WHATSAPP\nOTP: 229380\nValid for: 5 minutes...",
+      "status": "info"
+    },
+    {
+      "id": "tg-1795188745379",
+      "timestamp": "2026-11-20T15:32:25.379Z",
+      "agentName": "Telegram Bot Dispatcher",
+      "action": "Simulated Notification",
+      "details": "🛍️ NEW ORDER: #ORD-9371\n━━━━━━━━━━━━━━━━━━━━\nKitchen: Maa Ki Rasoi\nCustomer: Vikram Aditya (+91 99887 76655)\nAddress: Flat 402, Lotus Towers, Indirap...",
+      "status": "info"
+    },
+    {
+      "id": "log-ord-ORD-9371",
+      "timestamp": "2026-11-20T15:32:25.361Z",
+      "agentName": "Order Dispatcher Agent",
+      "action": "Order Processed",
+      "targetId": "ORD-9371",
+      "details": "New order #ORD-9371 (₹378) placed for Maa Ki Rasoi. Customer: Vikram Aditya",
+      "status": "success"
+    },
+    {
+      "id": "copilot-1795188730077",
+      "timestamp": "2026-11-20T15:32:10.077Z",
+      "agentName": "AI Platform Copilot Agent",
+      "action": "Platform Fee Updated",
+      "details": "Super Admin set monthly fee to ₹201/mo.",
+      "status": "info"
+    },
+    {
+      "id": "log-sweep-1795188723937",
+      "timestamp": "2026-11-20T15:32:03.937Z",
+      "agentName": "Autonomous Platform Orchestrator",
+      "action": "Daily Autonomous Optimization Complete",
+      "details": "Dynamically refreshed 5 Indian cloud kitchens. Re-indexed ranking tiers, updated due dates, and verified FSSAI integrity.",
+      "status": "success"
+    },
+    {
+      "id": "tg-1795188723922",
+      "timestamp": "2026-11-20T15:32:03.922Z",
+      "agentName": "Telegram Bot Dispatcher",
+      "action": "Simulated Notification",
+      "details": "⚠️ SUBSCRIPTION OVERDUE DEMOTION\n━━━━━━━━━━━━━━━━━━━━\nKitchen: Dilli Chaat & Paratha Express\nOwner: Gurpreet Singh (+91 98888 12345)\nDays Overdue: 5 d...",
+      "status": "info"
+    },
+    {
+      "id": "log-overdue-1795188723908-kitch-105",
+      "timestamp": "2026-11-20T15:32:03.908Z",
+      "agentName": "Subscription Guardian Agent",
+      "action": "Visibility Demotion",
+      "targetId": "kitch-105",
+      "details": "Kitchen Dilli Chaat & Paratha Express ₹201 fee is 5 days overdue. Visibility score slashed to 5/100. Moved down in search ranks.",
+      "status": "alert"
+    },
     {
       "id": "log-sweep-1795186587638",
       "timestamp": "2026-11-20T14:56:27.638Z",

@@ -36,9 +36,9 @@ export default function RefundPolicyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-extrabold text-stone-900">2. Kitchen Partner ₹599 Subscription</h2>
+          <h2 className="text-base font-extrabold text-stone-900">2. Kitchen Partner Onboarding (₹501) & Monthly Pass (₹201)</h2>
           <p>
-            The ₹599 monthly Cloud Kitchen Pass comes with a mandatory <strong>14-Day Free Trial</strong>. Kitchens can cancel at any time before the trial ends with ₹0 billed. Once monthly fees are paid, subscriptions remain active until the end of the 30-day billing cycle.
+            The one-time onboarding fee of ₹501 covers profile setup, FSSAI verification review, and platform onboarding. The monthly listing fee of ₹201 keeps your cloud kitchen prominently listed and active. If you choose to de-list or shut your kitchen, future billing is cancelled. Once paid for an active cycle, listing fees are non-refundable.
           </p>
         </section>
       </div>

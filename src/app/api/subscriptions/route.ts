@@ -3,6 +3,7 @@ import { getSubscriptions, addSubscription, getKitchenById, updateKitchen, addAI
 import { notifySubscriptionPaid } from '@/lib/telegram';
 import { SubscriptionRecord } from '@/types';
 import { computeKitchenRanking } from '@/lib/ranking';
+import { sanitizeKitchen } from '@/lib/auth';
 
 export async function GET() {
   try {
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       data: saved,
-      kitchen: updatedKitchen,
+      kitchen: updatedKitchen ? sanitizeKitchen(updatedKitchen) : null,
       message: `Successfully processed ₹${amount} payment. Listing active for next 30 days!`
     }, { status: 201 });
   } catch (error: unknown) {

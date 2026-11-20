@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { getKitchens, addKitchen, addAILog } from '@/lib/storage';
 import { validateAndAnalyzeFSSAI } from '@/lib/fssai';
 import { notifyNewKitchenOnboarded } from '@/lib/telegram';
 import { Kitchen } from '@/types';
 import { computeKitchenRanking } from '@/lib/ranking';
+import { sanitizeKitchen } from '@/lib/auth';
 
 export async function GET(request: Request) {
   try {
@@ -15,7 +17,8 @@ export async function GET(request: Request) {
       kitchens = kitchens.filter(k => k.fssaiStatus === status);
     }
 
-    return NextResponse.json({ success: true, data: kitchens });
+    const sanitized = kitchens.map(sanitizeKitchen);
+    return NextResponse.json({ success: true, data: sanitized });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Failed to fetch kitchens';
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
@@ -94,7 +97,7 @@ export async function POST(request: Request) {
       email: email || '',
       ownerName,
       upiId: upiId || phone + '@upi',
-      pin: pin ? String(pin).trim() : '1234',
+      pin: pin ? String(pin).trim() : crypto.randomInt(1000, 9999).toString(),
       fssaiNumber: fssaiAnalysis.licenseNumber,
       fssaiDocUrl: fssaiDocUrl || '',
       fssaiStatus: 'pending',
@@ -134,7 +137,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      data: saved,
+      data: sanitizeKitchen(saved),
       analysis: fssaiAnalysis,
       message: 'Kitchen successfully registered with ₹501 onboarding pass!'
     }, { status: 201 });

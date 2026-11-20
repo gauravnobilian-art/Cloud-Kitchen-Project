@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ChefHat, ShieldCheck, Heart, Download, Lock, Scale, FileText } from 'lucide-react';
+import { ChefHat, ShieldCheck, Heart, Download, Scale, Lock } from 'lucide-react';
 import InstallAppModal from './InstallAppModal';
 
 export default function Footer() {
@@ -24,7 +24,7 @@ export default function Footer() {
                 </span>
               </div>
               <p className="text-xs text-stone-400 leading-relaxed">
-                Empowering independent Indian home chefs and boutique cloud kitchens. Zero food sales commissions, direct UPI payouts, and complete culinary independence.
+                Bharat&apos;s direct home chef & cloud kitchen platform. Zero commissions on food sales, direct UPI bank settlements, and verified FSSAI compliance.
               </p>
               <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-950/60 border border-emerald-800/40 px-3 py-1.5 rounded-lg w-fit">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
@@ -32,55 +32,55 @@ export default function Footer() {
               </div>
             </div>
 
-            {/* Ordering & Food */}
+            {/* Ordering & Food (Customers) */}
             <div className="space-y-3">
               <h3 className="text-white font-bold text-xs uppercase tracking-wider">
-                Explore Kitchens
+                For Food Lovers
               </h3>
               <ul className="space-y-2 text-xs text-stone-400">
                 <li>
                   <Link href="/" className="hover:text-white transition-colors">
-                    All Local Cloud Kitchens
+                    Explore All Kitchens
                   </Link>
                 </li>
                 <li>
                   <Link href="/?category=North Indian" className="hover:text-white transition-colors">
-                    Home Thalis & Comfort Food
+                    Ghar Ki Thalis & Subzi
                   </Link>
                 </li>
                 <li>
                   <Link href="/?category=Biryani" className="hover:text-white transition-colors">
-                    Slow-Dum Awadhi & Hyderabadi Handis
+                    Clay Handi Dum Biryani
                   </Link>
                 </li>
                 <li>
                   <Link href="/?category=Satvik" className="hover:text-white transition-colors">
-                    Pure Jain & Cold-Pressed Nutrition
+                    Pure Jain & Cold-Pressed Food
                   </Link>
                 </li>
                 <li>
                   <Link href="/cart" className="hover:text-white transition-colors">
-                    Shopping Cart & Direct Checkout
+                    My Order Cart
                   </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Kitchen Partner Hub */}
+            {/* Kitchen Partner Hub (Restaurant / Delivery Partners) */}
             <div className="space-y-3">
               <h3 className="text-white font-bold text-xs uppercase tracking-wider">
-                For Kitchen Partners
+                Restaurant Partners
               </h3>
               <ul className="space-y-2 text-xs text-stone-400">
                 <li>
                   <Link href="/partner/onboard" className="hover:text-white transition-colors flex items-center gap-1.5">
-                    <span>Onboard Kitchen (₹501 Setup)</span>
-                    <span className="bg-orange-600 text-white text-[9px] px-1.5 py-0.5 rounded font-black">₹201/mo</span>
+                    <span>Register Your Kitchen</span>
+                    <span className="bg-orange-600 text-white text-[9px] px-1.5 py-0.5 rounded font-black">₹501 Setup</span>
                   </Link>
                 </li>
                 <li>
                   <Link href="/partner/login" className="hover:text-white transition-colors">
-                    Kitchen Portal & KDS Login
+                    Partner Portal (KDS Login)
                   </Link>
                 </li>
                 <li>
@@ -116,11 +116,6 @@ export default function Footer() {
                     Refund & Cancellation Rules
                   </Link>
                 </li>
-                <li>
-                  <Link href="/admin" className="hover:text-white transition-colors flex items-center gap-1 text-purple-400">
-                    <Lock className="w-3 h-3" /> Founder Console
-                  </Link>
-                </li>
               </ul>
 
               <div className="pt-2">
@@ -129,7 +124,7 @@ export default function Footer() {
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-xl text-xs font-bold border border-stone-700 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5 text-orange-400" />
-                  <span>Get Desktop / Android App (PWA)</span>
+                  <span>Get Mobile / Desktop App</span>
                 </button>
               </div>
             </div>
@@ -146,17 +141,23 @@ export default function Footer() {
             </p>
           </div>
 
-          {/* Bottom Copyright */}
+          {/* Bottom Copyright & Discreet Staff Link */}
           <div className="border-t border-stone-800 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-3">
             <p>© {new Date().getFullYear()} The Cloud Kitchen. Built for Indian Food Entrepreneurs.</p>
-            <p className="flex items-center gap-1">
-              Crafted with <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> in New Delhi, India
-            </p>
+            <div className="flex items-center gap-4">
+              <span className="flex items-center gap-1">
+                Crafted with <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> in New Delhi, India
+              </span>
+              <span className="text-stone-700">·</span>
+              <Link href="/admin/login" className="text-stone-600 hover:text-stone-400 flex items-center gap-1" title="Restricted Staff Desk">
+                <Lock className="w-3 h-3" />
+                <span>Console</span>
+              </Link>
+            </div>
           </div>
         </div>
       </footer>
 
-      {/* App Install Modal */}
       <InstallAppModal
         isOpen={installModalOpen}
         onClose={() => setInstallModalOpen(false)}

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getKitchenById, updateKitchen, addAILog } from '@/lib/storage';
 import { notifyFSSAIStatusUpdate } from '@/lib/telegram';
+import { sanitizeKitchen } from '@/lib/auth';
 
 export async function GET(
   request: Request,
@@ -11,7 +12,7 @@ export async function GET(
     if (!kitchen) {
       return NextResponse.json({ success: false, error: 'Kitchen not found' }, { status: 404 });
     }
-    return NextResponse.json({ success: true, data: kitchen });
+    return NextResponse.json({ success: true, data: sanitizeKitchen(kitchen) });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Server error';
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
@@ -48,7 +49,7 @@ export async function PATCH(
       await notifyFSSAIStatusUpdate(existing.name, body.fssaiStatus, body.fssaiVerificationNotes);
     }
 
-    return NextResponse.json({ success: true, data: updated });
+    return NextResponse.json({ success: true, data: updated ? sanitizeKitchen(updated) : null });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Server error';
     return NextResponse.json({ success: false, error: msg }, { status: 500 });

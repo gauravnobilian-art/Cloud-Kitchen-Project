@@ -1,8 +1,22 @@
 import { NextResponse } from 'next/server';
-import { verifyAdminPassword, generateSessionToken, verifySessionToken } from '@/lib/auth';
+import {
+  verifyAdmin2FA,
+  generateSessionToken,
+  verifySessionToken,
+  getAdminTOTPSetup
+} from '@/lib/auth';
 
 export async function GET(request: Request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const action = searchParams.get('action');
+
+    // Provide Google Authenticator setup info
+    if (action === 'totp_setup') {
+      const setup = getAdminTOTPSetup();
+      return NextResponse.json({ success: true, setup });
+    }
+
     const authHeader = request.headers.get('authorization') || '';
     const token = authHeader.replace('Bearer ', '') || request.headers.get('x-admin-token') || '';
 
@@ -20,11 +34,12 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { password } = body;
+    const { password, totpCode } = body;
 
-    if (!password || !verifyAdminPassword(password)) {
+    const authCheck = verifyAdmin2FA(password, totpCode);
+    if (!authCheck.success) {
       return NextResponse.json(
-        { success: false, error: 'Invalid master administrator password.' },
+        { success: false, error: authCheck.error },
         { status: 401 }
       );
     }
@@ -34,14 +49,14 @@ export async function POST(request: Request) {
     const response = NextResponse.json({
       success: true,
       token,
-      message: 'Admin authenticated successfully.',
+      message: 'Super Admin authenticated successfully via 2FA Google Authenticator.',
     });
 
-    // Set secure HTTP-only cookie
+    // Set secure cookie
     response.cookies.set({
       name: 'the_cloud_kitchen_admin_token',
       value: token,
-      httpOnly: false, // Accessible to front-end for header attach
+      httpOnly: false,
       path: '/',
       maxAge: 7 * 24 * 60 * 60,
       sameSite: 'lax',

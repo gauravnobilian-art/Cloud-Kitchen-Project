@@ -52,9 +52,28 @@ export default function AdminConsolePage() {
     isEnabled: false,
   });
 
-  const [activeTab, setActiveTab] = useState<'kitchens' | 'subscriptions' | 'ai' | 'telegram' | 'orders'>('kitchens');
+  const [activeTab, setActiveTab] = useState<'copilot' | 'kitchens' | 'subscriptions' | 'ai' | 'telegram' | 'orders'>('copilot');
   const [kitchenFilter, setKitchenFilter] = useState<'all' | 'pending' | 'verified'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  // AI Copilot State
+  const [copilotPrompt, setCopilotPrompt] = useState('');
+  const [copilotLoading, setCopilotLoading] = useState(false);
+  const [copilotMessages, setCopilotMessages] = useState<Array<{
+    id: string;
+    sender: 'founder' | 'copilot';
+    text: string;
+    timestamp: string;
+    changes?: any;
+    action?: string;
+  }>>([
+    {
+      id: 'welcome',
+      sender: 'copilot',
+      text: 'Namaste Founder! I am your Super Admin AI Copilot. I can manage, update, and modify the platform code, database, fee settings, FSSAI approvals, and ranking algorithms for you. How can I assist you today?',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    }
+  ]);
 
   const [runningSweep, setRunningSweep] = useState(false);
   const [sweepFeedback, setSweepFeedback] = useState<string | null>(null);
@@ -121,6 +140,73 @@ export default function AdminConsolePage() {
     localStorage.removeItem('admin_token');
     await fetch('/api/auth/admin', { method: 'DELETE' });
     router.push('/admin/login');
+  };
+
+  // Super Admin AI Platform Copilot Execution
+  const handleExecuteCopilot = async (overridePrompt?: string) => {
+    const textToSend = overridePrompt || copilotPrompt;
+    if (!textToSend.trim() || copilotLoading) return;
+
+    const token = localStorage.getItem('admin_token') || '';
+    const userMsg = {
+      id: 'msg-' + Date.now(),
+      sender: 'founder' as const,
+      text: textToSend,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    setCopilotMessages(prev => [...prev, userMsg]);
+    setCopilotPrompt('');
+    setCopilotLoading(true);
+
+    try {
+      const res = await fetch('/api/admin/ai-copilot', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ prompt: textToSend }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        setCopilotMessages(prev => [
+          ...prev,
+          {
+            id: 'copilot-' + Date.now(),
+            sender: 'copilot' as const,
+            text: data.reply,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            changes: data.changes,
+            action: data.action,
+          },
+        ]);
+        loadData(); // Sync live platform data
+      } else {
+        setCopilotMessages(prev => [
+          ...prev,
+          {
+            id: 'err-' + Date.now(),
+            sender: 'copilot' as const,
+            text: '⚠️ Error executing command: ' + (data.error || 'Unknown failure'),
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          },
+        ]);
+      }
+    } catch (err: unknown) {
+      setCopilotMessages(prev => [
+        ...prev,
+        {
+          id: 'err-' + Date.now(),
+          sender: 'copilot' as const,
+          text: 'Network error executing copilot instruction: ' + (err instanceof Error ? err.message : 'Unknown'),
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+    } finally {
+      setCopilotLoading(false);
+    }
   };
 
   // Trigger Autonomous AI Sweep
@@ -253,7 +339,7 @@ export default function AdminConsolePage() {
             Solo Founder Command Center
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
-            Real-time compliance validation, ₹599 subscription billing, Telegram alert dispatcher, and employee-less autonomous operations.
+            Real-time compliance validation, ₹501 onboarding & ₹201/mo listing pass, Telegram alert dispatcher, and employee-less autonomous operations.
           </p>
         </div>
 
@@ -352,6 +438,19 @@ export default function AdminConsolePage() {
       {/* Main Tabs Header */}
       <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto scrollbar-none">
         <button
+          onClick={() => setActiveTab('copilot')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${
+            activeTab === 'copilot'
+              ? 'bg-purple-900 text-white shadow ring-2 ring-purple-400/40'
+              : 'text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200'
+          }`}
+        >
+          <Sparkles className="w-4 h-4 text-amber-400" />
+          <span>AI Platform Copilot</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+        </button>
+
+        <button
           onClick={() => setActiveTab('kitchens')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${
             activeTab === 'kitchens'
@@ -421,6 +520,228 @@ export default function AdminConsolePage() {
           <span>All Orders ({orders.length})</span>
         </button>
       </div>
+
+      {/* TAB 0: AI Platform Copilot Console */}
+      {activeTab === 'copilot' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Chat & Execution Terminal (Col span 2) */}
+          <div className="lg:col-span-2 bg-slate-900 text-slate-100 rounded-3xl border border-slate-800 shadow-2xl flex flex-col h-[650px] overflow-hidden">
+            {/* Terminal Header */}
+            <div className="bg-slate-950/80 px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300">
+                  <Bot className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-extrabold text-white">Super Admin AI Platform Copilot</h2>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold">
+                      LIVE DEV-OPS
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400">
+                    Direct programmatic control over platform database, pricing, FSSAI reviews, and Karma algorithms
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setCopilotMessages([
+                    {
+                      id: 'welcome',
+                      sender: 'copilot',
+                      text: 'Namaste Founder! I am your Super Admin AI Copilot. I can manage, update, and modify the platform code, database, fee settings, FSSAI approvals, and ranking algorithms for you. How can I assist you today?',
+                      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                    }
+                  ])}
+                  className="text-[11px] text-slate-400 hover:text-slate-200 px-2.5 py-1 rounded-lg border border-slate-700 hover:bg-slate-800 transition-colors"
+                >
+                  Clear Feed
+                </button>
+              </div>
+            </div>
+
+            {/* Terminal Chat Stream */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4 font-sans text-xs scrollbar-thin scrollbar-thumb-slate-700">
+              {copilotMessages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`flex flex-col ${msg.sender === 'founder' ? 'items-end' : 'items-start'}`}
+                >
+                  <div className="flex items-center gap-2 mb-1 px-1">
+                    <span className={`text-[10px] font-black uppercase tracking-wider ${
+                      msg.sender === 'founder' ? 'text-amber-400' : 'text-purple-400'
+                    }`}>
+                      {msg.sender === 'founder' ? '👑 Founder (Super Admin)' : '🤖 AI DevOps Copilot'}
+                    </span>
+                    <span className="text-[10px] text-slate-500">{msg.timestamp}</span>
+                  </div>
+
+                  <div
+                    className={`max-w-[85%] rounded-2xl p-4 leading-relaxed ${
+                      msg.sender === 'founder'
+                        ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white font-medium shadow-lg'
+                        : 'bg-slate-800/90 text-slate-200 border border-slate-700/80 shadow-md'
+                    }`}
+                  >
+                    <div className="whitespace-pre-wrap">{msg.text}</div>
+
+                    {/* If there are changes returned by the action */}
+                    {msg.changes && (
+                      <div className="mt-3 pt-3 border-t border-slate-700/60 font-mono text-[11px] bg-slate-950/60 p-3 rounded-xl overflow-x-auto text-emerald-400">
+                        <div className="text-[10px] text-slate-400 uppercase font-sans font-bold mb-1">
+                          Platform State Mutation Executed:
+                        </div>
+                        <pre className="text-slate-300 overflow-x-auto">
+                          {JSON.stringify(msg.changes, null, 2)}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+
+              {copilotLoading && (
+                <div className="flex items-start gap-2">
+                  <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 text-purple-300 flex items-center gap-3">
+                    <div className="w-4 h-4 border-2 border-purple-400 border-t-transparent rounded-full animate-spin" />
+                    <span className="text-xs font-semibold">Executing platform instruction & updating live store state...</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Input Bar */}
+            <div className="p-4 bg-slate-950/90 border-t border-slate-800 space-y-2">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleExecuteCopilot();
+                }}
+                className="flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  placeholder="Ask AI to modify platform (e.g., 'Approve all pending FSSAI', 'Update monthly fee to 201')..."
+                  value={copilotPrompt}
+                  onChange={(e) => setCopilotPrompt(e.target.value)}
+                  disabled={copilotLoading}
+                  className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono"
+                />
+                <button
+                  type="submit"
+                  disabled={copilotLoading || !copilotPrompt.trim()}
+                  className="px-5 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-extrabold text-xs shadow-lg shadow-purple-600/30 flex items-center gap-2 shrink-0 transition-all"
+                >
+                  <Sparkles className="w-4 h-4 text-amber-300" />
+                  <span>Execute</span>
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {/* Quick Action Side Panel (Col span 1) */}
+          <div className="space-y-4">
+            {/* Quick Action Presets */}
+            <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3">
+              <div className="flex items-center gap-2 text-slate-900">
+                <Sparkles className="w-4 h-4 text-purple-600" />
+                <h3 className="text-sm font-extrabold">Instant Operator Actions</h3>
+              </div>
+              <p className="text-xs text-slate-500">
+                1-click AI platform execution scripts for routine 1-man operations:
+              </p>
+
+              <div className="space-y-2">
+                <button
+                  onClick={() => handleExecuteCopilot('Auto-approve all pending FSSAI licenses')}
+                  disabled={copilotLoading}
+                  className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-purple-50 border border-slate-200 hover:border-purple-300 text-xs text-slate-700 transition-all flex items-center justify-between group"
+                >
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 group-hover:scale-110 transition-transform" />
+                    <span className="font-bold">Auto-Approve Pending FSSAI</span>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-600" />
+                </button>
+
+                <button
+                  onClick={() => handleExecuteCopilot('Run dynamic visibility sweep to update Karma rankings')}
+                  disabled={copilotLoading}
+                  className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-purple-50 border border-slate-200 hover:border-purple-300 text-xs text-slate-700 transition-all flex items-center justify-between group"
+                >
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-amber-600 group-hover:scale-110 transition-transform" />
+                    <span className="font-bold">Run Karma Visibility Sweep</span>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-600" />
+                </button>
+
+                <button
+                  onClick={() => handleExecuteCopilot('Update monthly subscription fee to ₹201')}
+                  disabled={copilotLoading}
+                  className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-purple-50 border border-slate-200 hover:border-purple-300 text-xs text-slate-700 transition-all flex items-center justify-between group"
+                >
+                  <div className="flex items-center gap-2">
+                    <DollarSign className="w-4 h-4 text-emerald-600 group-hover:scale-110 transition-transform" />
+                    <span className="font-bold">Sync Monthly Pass to ₹201</span>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-600" />
+                </button>
+
+                <button
+                  onClick={() => handleExecuteCopilot('Summarize platform revenue and orders')}
+                  disabled={copilotLoading}
+                  className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-purple-50 border border-slate-200 hover:border-purple-300 text-xs text-slate-700 transition-all flex items-center justify-between group"
+                >
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-indigo-600 group-hover:scale-110 transition-transform" />
+                    <span className="font-bold">Generate GMV & Revenue Audit</span>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-600" />
+                </button>
+
+                <button
+                  onClick={() => handleExecuteCopilot('Send test health alert to Telegram')}
+                  disabled={copilotLoading}
+                  className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-purple-50 border border-slate-200 hover:border-purple-300 text-xs text-slate-700 transition-all flex items-center justify-between group"
+                >
+                  <div className="flex items-center gap-2">
+                    <Send className="w-4 h-4 text-sky-500 group-hover:scale-110 transition-transform" />
+                    <span className="font-bold">Dispatch Telegram Alert</span>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-600" />
+                </button>
+              </div>
+            </div>
+
+            {/* AI Autonomous Worker Capabilities */}
+            <div className="bg-gradient-to-br from-slate-900 to-purple-950 text-white rounded-3xl p-5 border border-purple-900/40 shadow-sm space-y-3">
+              <div className="flex items-center gap-2">
+                <Bot className="w-4 h-4 text-amber-400" />
+                <h4 className="text-xs font-black uppercase tracking-wider text-purple-200">
+                  Autonomous Ops Architecture
+                </h4>
+              </div>
+              <ul className="text-[11px] text-slate-300 space-y-2 leading-relaxed">
+                <li className="flex items-start gap-1.5">
+                  <span className="text-emerald-400 font-bold">✔</span>
+                  <span><strong>Zero-Human Labor:</strong> Runs daily algorithmic health sweeps, detects expired FSSAI licenses, and manages restaurant rank demotions.</span>
+                </li>
+                <li className="flex items-start gap-1.5">
+                  <span className="text-emerald-400 font-bold">✔</span>
+                  <span><strong>Overdue Penalty Guard:</strong> Automatically deducts 35-75 Karma pts when a kitchen fails to renew its ₹201/mo listing fee.</span>
+                </li>
+                <li className="flex items-start gap-1.5">
+                  <span className="text-emerald-400 font-bold">✔</span>
+                  <span><strong>Instant Telegram Webhooks:</strong> Immediate mobile push dispatch whenever a new cloud kitchen signs up or pays.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* TAB 1: Kitchens & FSSAI Verification Desk */}
       {activeTab === 'kitchens' && (
@@ -743,7 +1064,7 @@ export default function AdminConsolePage() {
               </h2>
             </div>
             <p className="text-xs text-slate-500">
-              Get notified immediately on your phone when a kitchen registers, an order is placed, or ₹599 is paid.
+              Get notified immediately on your phone when a kitchen registers, an order is placed, or ₹201 subscription is paid.
             </p>
           </div>
 
@@ -824,7 +1145,7 @@ export default function AdminConsolePage() {
               <div><b>Owner:</b> Rajesh Kumar (+91 98112 34567)</div>
               <div><b>City:</b> New Delhi (PIN: 110001)</div>
               <div><b>FSSAI:</b> 10723001004589 (VERIFIED)</div>
-              <div><b>Plan:</b> ₹599/mo (Trial Active)</div>
+              <div><b>Plan:</b> ₹501 Onboarded + ₹201/mo Active</div>
             </div>
             <p className="text-[11px] text-sky-700">
               Even without a token configured yet, simulated alerts are captured in the Autonomous AI Sentinels tab!
