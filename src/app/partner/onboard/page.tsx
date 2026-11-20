@@ -154,7 +154,7 @@ export default function OnboardKitchenPage() {
           Launch Your Food Business
         </h1>
         <p className="text-sm text-slate-500 max-w-lg mx-auto">
-          Keep 100% of your earnings with zero commissions. Flat ₹599/month pass with 14-day free trial.
+          Keep 100% of your earnings with zero commissions. ₹501 one-time onboarding + ₹201/month to stay active.
         </p>
       </div>
 
@@ -596,35 +596,36 @@ export default function OnboardKitchenPage() {
         </div>
       )}
 
-      {/* Step 4: ₹599 Subscription Plan */}
+      {/* Step 4: ₹501 Onboarding + ₹201/mo Plan */}
       {step === 4 && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
           <div className="border-b pb-4">
-            <h2 className="text-lg font-extrabold text-slate-900">Step 4: Cloud Kitchen Pass</h2>
+            <h2 className="text-lg font-extrabold text-slate-900">Step 4: Bharat Cloud Kitchen Pass</h2>
             <p className="text-xs text-slate-500">
-              Simple, transparent pricing with zero revenue deductions
+              ₹501 One-Time Setup + ₹201/Month to stay active. 0% Commission on all food sales.
             </p>
           </div>
 
-          <div className="bg-gradient-to-br from-amber-500/10 via-brand-50 to-orange-100/30 border-2 border-brand-400 rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="bg-gradient-to-br from-amber-500/10 via-orange-50 to-orange-100/30 border-2 border-orange-400 rounded-3xl p-6 sm:p-8 space-y-6">
             <div className="flex items-start justify-between">
               <div>
-                <span className="px-3 py-1 rounded-full bg-brand-500 text-white text-xs font-bold uppercase tracking-wider">
+                <span className="px-3 py-1 rounded-full bg-orange-600 text-white text-xs font-bold uppercase tracking-wider">
                   Partner Pass
                 </span>
-                <h3 className="text-2xl font-black text-slate-900 mt-2">Unlimited Cloud Kitchen</h3>
-                <p className="text-xs text-slate-600">All-in-one ordering storefront, KDS, & AI agent operations</p>
+                <h3 className="text-2xl font-black text-slate-900 mt-2">The Cloud Kitchen Bharat Pass</h3>
+                <p className="text-xs text-slate-600">Complete ordering storefront, live KDS & transparent search algorithm</p>
               </div>
 
               <div className="text-right">
-                <div className="text-3xl sm:text-4xl font-black text-brand-600">₹599</div>
-                <div className="text-xs text-slate-500 font-medium">per month</div>
+                <div className="text-3xl sm:text-4xl font-black text-orange-700">₹501</div>
+                <div className="text-xs text-slate-500 font-bold">One-Time Onboarding</div>
+                <div className="text-[11px] text-emerald-700 font-bold mt-0.5">Then ₹201/mo to stay active</div>
               </div>
             </div>
 
-            <div className="p-3 bg-white/80 backdrop-blur-sm rounded-xl border border-brand-200 text-xs font-bold text-emerald-800 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Includes 14-Day 100% Free Trial! ₹0 billed today.</span>
+            <div className="p-3 bg-white/90 backdrop-blur-sm rounded-xl border border-orange-200 text-xs font-bold text-stone-800 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-orange-600 shrink-0" />
+              <span>Transparent Algorithm: Higher fulfillment, great reviews, and on-time ₹201 renewals keep you at the TOP!</span>
             </div>
 
             <div className="space-y-3 text-xs text-slate-700">
@@ -638,11 +639,11 @@ export default function OnboardKitchenPage() {
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span><b>Kitchen Display System (KDS)</b> with live audio alerts for incoming orders</span>
+                <span><b>Kitchen Display System (KDS)</b> with audio alerts for incoming orders</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span><b>AI Agent Sentinels</b> to audit menu hygiene & prevent stockouts</span>
+                <span><b>Transparent Karma Rank</b> driven by order fulfillment, ratings, and tenure</span>
               </div>
             </div>
           </div>
@@ -658,13 +659,13 @@ export default function OnboardKitchenPage() {
             <button
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white font-extrabold text-sm shadow-xl shadow-brand-500/20 transition-all hover:scale-105"
+              className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-extrabold text-sm shadow-xl shadow-orange-500/20 transition-all hover:scale-105"
             >
               {isSubmitting ? (
                 <span>Submitting Application...</span>
               ) : (
                 <>
-                  <span>Activate 14-Day Free Trial & Submit</span>
+                  <span>Activate with ₹501 Onboarding Fee</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}

@@ -17,6 +17,7 @@ import {
   INITIAL_TELEGRAM_CONFIG,
   INITIAL_AI_LOGS
 } from './seed';
+import { computeKitchenRanking, sortKitchensByVisibility } from './ranking';
 
 interface DatabaseSchema {
   kitchens: Kitchen[];
@@ -27,7 +28,6 @@ interface DatabaseSchema {
   aiLogs: AIAgentAuditLog[];
 }
 
-// In-memory cache for fast access
 let memoryDb: DatabaseSchema = {
   kitchens: INITIAL_KITCHENS,
   menuItems: INITIAL_MENU_ITEMS,
@@ -75,7 +75,8 @@ function persistDb(): void {
 // Kitchen operations
 export function getKitchens(): Kitchen[] {
   initDb();
-  return memoryDb.kitchens;
+  // Always sort kitchens using transparent Bharat visibility algorithm
+  return sortKitchensByVisibility(memoryDb.kitchens);
 }
 
 export function getKitchenById(id: string): Kitchen | undefined {
@@ -85,6 +86,10 @@ export function getKitchenById(id: string): Kitchen | undefined {
 
 export function addKitchen(kitchen: Kitchen): Kitchen {
   initDb();
+  if (!kitchen.ranking) {
+    const { metrics } = computeKitchenRanking(kitchen);
+    kitchen.ranking = metrics;
+  }
   memoryDb.kitchens.unshift(kitchen);
   persistDb();
   return kitchen;
@@ -94,7 +99,15 @@ export function updateKitchen(id: string, updates: Partial<Kitchen>): Kitchen | 
   initDb();
   const idx = memoryDb.kitchens.findIndex(k => k.id === id);
   if (idx === -1) return null;
-  memoryDb.kitchens[idx] = { ...memoryDb.kitchens[idx], ...updates };
+
+  const current = memoryDb.kitchens[idx];
+  const merged = { ...current, ...updates };
+
+  // Re-calculate dynamic ranking score whenever relevant parameters change
+  const { metrics } = computeKitchenRanking(merged);
+  merged.ranking = metrics;
+
+  memoryDb.kitchens[idx] = merged;
   persistDb();
   return memoryDb.kitchens[idx];
 }
@@ -149,6 +162,16 @@ export function getOrderById(id: string): Order | undefined {
 export function addOrder(order: Order): Order {
   initDb();
   memoryDb.orders.unshift(order);
+
+  // Update kitchen metrics (fulfilled count + popularity)
+  const kitchen = memoryDb.kitchens.find(k => k.id === order.kitchenId);
+  if (kitchen && kitchen.ranking) {
+    kitchen.ranking.ordersFulfilled += 1;
+    kitchen.ranking.totalOrdersCompleted += 1;
+    const { metrics } = computeKitchenRanking(kitchen);
+    kitchen.ranking = metrics;
+  }
+
   persistDb();
   return order;
 }
@@ -158,6 +181,17 @@ export function updateOrderStatus(orderId: string, status: Order['status']): Ord
   const idx = memoryDb.orders.findIndex(o => o.id === orderId);
   if (idx === -1) return null;
   memoryDb.orders[idx].status = status;
+
+  // If order cancelled/rejected by kitchen, update rejection metric
+  if (status === 'cancelled') {
+    const kitchen = memoryDb.kitchens.find(k => k.id === memoryDb.orders[idx].kitchenId);
+    if (kitchen && kitchen.ranking) {
+      kitchen.ranking.ordersRejected += 1;
+      const { metrics } = computeKitchenRanking(kitchen);
+      kitchen.ranking = metrics;
+    }
+  }
+
   persistDb();
   return memoryDb.orders[idx];
 }
@@ -211,7 +245,8 @@ export function getPlatformStats(): PlatformStats {
   const activeKitchens = memoryDb.kitchens.filter(k => k.isOpen && k.fssaiStatus === 'verified').length;
   const pendingApprovals = memoryDb.kitchens.filter(k => k.fssaiStatus === 'pending').length;
   const activeSubscriptions = memoryDb.kitchens.filter(k => k.subscriptionStatus === 'active').length;
-  const monthlyRecurringRevenue = activeSubscriptions * 599;
+  // ₹201 per active monthly subscriber
+  const monthlyRecurringRevenue = activeSubscriptions * 201;
   const totalOrders = memoryDb.orders.length;
   const platformGmv = memoryDb.orders.reduce((sum, o) => sum + (o.grandTotal || 0), 0);
 

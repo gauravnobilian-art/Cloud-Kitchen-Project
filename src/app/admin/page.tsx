@@ -318,7 +318,7 @@ export default function AdminConsolePage() {
             ₹{stats?.monthlyRecurringRevenue || 0}
           </div>
           <div className="text-xs text-slate-500 font-medium">
-            From {stats?.activeSubscriptions || 0} Kitchen Passes (₹599/mo)
+            From {stats?.activeSubscriptions || 0} Active Kitchens (₹201/mo)
           </div>
         </div>
 
@@ -502,8 +502,19 @@ export default function AdminConsolePage() {
                           FSSAI {kitchen.fssaiStatus}
                         </span>
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
-                          {kitchen.subscriptionStatus.toUpperCase()} (₹599/mo)
+                          {kitchen.subscriptionStatus.toUpperCase()} (₹201/mo)
                         </span>
+                        {kitchen.ranking && (
+                          <span
+                            className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                              kitchen.ranking.isPaymentOverdue
+                                ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                                : 'bg-orange-100 text-orange-900 border border-orange-200'
+                            }`}
+                          >
+                            Karma: {kitchen.ranking.visibilityScore}/100 ({kitchen.ranking.rankTier})
+                          </span>
+                        )}
                       </div>
 
                       <p className="text-xs text-brand-600 font-semibold">{kitchen.tagline}</p>
@@ -589,6 +600,23 @@ export default function AdminConsolePage() {
                   <p className="text-slate-600 leading-relaxed">
                     <b>AI Verification Log:</b> {kitchen.fssaiVerificationNotes}
                   </p>
+
+                  {kitchen.ranking && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-200/80 text-[11px]">
+                      <div>
+                        <span className="text-slate-400">Tenure:</span> <strong className="text-slate-800">{kitchen.ranking.tenureMonths} Mo</strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-400">Fulfillment:</span> <strong className="text-emerald-700">{kitchen.ranking.fulfillmentRate}% ({kitchen.ranking.ordersFulfilled} ok / {kitchen.ranking.ordersRejected} rej)</strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-400">Feedback:</span> <strong className="text-slate-800">{kitchen.ranking.customerRating}★ ({kitchen.ranking.ratingCount})</strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-400">₹201 Due Date:</span> <strong className={kitchen.ranking.isPaymentOverdue ? 'text-rose-600' : 'text-slate-800'}>{kitchen.subscriptionExpiresAt.split('T')[0]}</strong>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -602,7 +630,7 @@ export default function AdminConsolePage() {
           <div className="flex items-center justify-between border-b pb-4">
             <div>
               <h2 className="text-lg font-extrabold text-slate-900">
-                Monthly Subscription Ledger (₹599/mo)
+                Subscription & Setup Fee Ledger (₹501 Setup · ₹201/mo)
               </h2>
               <p className="text-xs text-slate-500">
                 Predictable SaaS income from cloud kitchen partners. Zero marginal software cost.

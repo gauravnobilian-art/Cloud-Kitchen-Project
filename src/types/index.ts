@@ -1,3 +1,18 @@
+export interface KitchenRankingMetrics {
+  tenureMonths: number; // Factor 1: Tenure of Subscription
+  ordersFulfilled: number; // Factor 2: Orders Fulfilled
+  ordersRejected: number; // Factor 2: Orders Rejected
+  fulfillmentRate: number; // Orders fulfilled / Total orders %
+  customerRating: number; // Factor 3: Customer feedback (1-5)
+  ratingCount: number; // Factor 3: Customer review count
+  totalOrdersCompleted: number; // Factor 4: Most ordered from
+  subscriptionDueDate: string; // Due date for ₹201/mo renewal
+  isPaymentOverdue: boolean; // Overdue penalty flag
+  daysOverdue: number;
+  visibilityScore: number; // Calculated dynamic karma score (0 - 100+)
+  rankTier: 'Top Bharat Kitchen' | 'Rising Star' | 'Standard Listing' | 'Deprioritized';
+}
+
 export interface Kitchen {
   id: string;
   name: string;
@@ -10,15 +25,18 @@ export interface Kitchen {
   email: string;
   ownerName: string;
   upiId: string;
-  pin: string; // 4-digit secure access PIN for Partner Login
+  pin: string; // 4-digit access PIN
   fssaiNumber: string;
   fssaiDocUrl?: string;
   fssaiStatus: 'pending' | 'verified' | 'rejected';
   fssaiVerificationNotes?: string;
   fssaiExpiryDate?: string;
-  subscriptionStatus: 'active' | 'trial' | 'expired';
-  subscriptionPlan: 'monthly_599';
-  subscriptionExpiresAt: string;
+  subscriptionStatus: 'active' | 'trial' | 'overdue' | 'suspended';
+  onboardingFeePaid: boolean; // ₹501 onboarding fee
+  monthlyFeeAmount: number; // ₹201 per month
+  subscriptionExpiresAt: string; // Next due date
+  subscriptionStartedAt: string;
+  ranking: KitchenRankingMetrics;
   isOpen: boolean;
   preparationTimeMinutes: number;
   rating: number;
@@ -88,7 +106,8 @@ export interface SubscriptionRecord {
   id: string;
   kitchenId: string;
   kitchenName: string;
-  amount: number;
+  amount: number; // ₹501 (Onboarding) or ₹201 (Monthly Active)
+  type: 'onboarding_501' | 'monthly_201';
   planName: string;
   status: 'active' | 'pending' | 'expired';
   startDate: string;

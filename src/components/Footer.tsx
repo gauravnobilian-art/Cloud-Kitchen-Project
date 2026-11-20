@@ -74,8 +74,8 @@ export default function Footer() {
               <ul className="space-y-2 text-xs text-stone-400">
                 <li>
                   <Link href="/partner/onboard" className="hover:text-white transition-colors flex items-center gap-1.5">
-                    <span>Onboard Kitchen (14 Days Free)</span>
-                    <span className="bg-orange-600 text-white text-[9px] px-1.5 py-0.5 rounded font-black">₹599/mo</span>
+                    <span>Onboard Kitchen (₹501 Setup)</span>
+                    <span className="bg-orange-600 text-white text-[9px] px-1.5 py-0.5 rounded font-black">₹201/mo</span>
                   </Link>
                 </li>
                 <li>

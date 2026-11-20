@@ -79,7 +79,7 @@ export default function Navbar() {
                 <ChefHat className="w-3.5 h-3.5 text-orange-600" />
                 <span>Start Your Kitchen</span>
                 <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
-                  ₹599/mo
+                  ₹501 Setup
                 </span>
               </Link>
 
@@ -169,7 +169,7 @@ export default function Navbar() {
                 <ChefHat className="w-4 h-4" /> Start Your Kitchen
               </span>
               <span className="text-xs font-extrabold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">
-                ₹599/mo
+                ₹501 Setup
               </span>
             </Link>
             <Link

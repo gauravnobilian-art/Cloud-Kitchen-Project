@@ -68,7 +68,7 @@ export default function TermsOfServicePage() {
             3. Pricing, Payments & Direct UPI Settlements
           </h2>
           <p>
-            The Cloud Kitchen charges listed Kitchen Partners a flat software subscription of <strong>₹599/month</strong> (&ldquo;Cloud Kitchen Pass&rdquo;) for access to software management tools, storefront hosting, and the Kitchen Display System (KDS).
+            The Cloud Kitchen charges listed Kitchen Partners a one-time onboarding fee of <strong>₹501</strong> upon registration, followed by a monthly software listing fee of <strong>₹201/month</strong> (&ldquo;Active Kitchen Pass&rdquo;) for access to software management tools, storefront hosting, and the Kitchen Display System (KDS).
           </p>
           <p>
             <strong>Zero Commission on Food Sales:</strong> The Platform deducts 0% commission from food sales. When a customer pays via direct UPI intent, funds are settled directly to the designated bank account or UPI handle of the kitchen operator. The Platform does not hold customer funds in escrow.

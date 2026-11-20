@@ -189,7 +189,7 @@ export default function HomePage() {
             className="hidden sm:inline-flex items-center gap-2 text-xs font-bold text-orange-700 hover:text-orange-800 bg-orange-50 px-3.5 py-2 rounded-xl border border-orange-200 hover:bg-orange-100 transition-colors"
           >
             <ChefHat className="w-4 h-4 text-orange-600" />
-            <span>Own a Kitchen? Join for ₹599/mo</span>
+            <span>Own a Kitchen? ₹501 Setup + ₹201/mo</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -247,6 +247,26 @@ export default function HomePage() {
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                     <span>FSSAI Lic: {kitchen.fssaiNumber.slice(0, 5)}...</span>
                   </div>
+
+                  {/* Karma Visibility Rank Badge */}
+                  {kitchen.ranking && (
+                    <div
+                      className={`absolute top-11 left-3 flex items-center gap-1 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm ${
+                        kitchen.ranking.isPaymentOverdue
+                          ? 'bg-rose-100/95 text-rose-800 border border-rose-300'
+                          : kitchen.ranking.visibilityScore >= 80
+                          ? 'bg-amber-100/95 text-amber-900 border border-amber-300'
+                          : 'bg-stone-100/95 text-stone-800 border border-stone-300'
+                      }`}
+                    >
+                      <Sparkles className="w-3 h-3 text-amber-600" />
+                      <span>
+                        {kitchen.ranking.isPaymentOverdue
+                          ? `Overdue (${kitchen.ranking.visibilityScore} Karma)`
+                          : `Score: ${kitchen.ranking.visibilityScore}/100 · ${kitchen.ranking.rankTier}`}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Veg Only Badge if applicable */}
                   {kitchen.vegOnly && (
@@ -371,7 +391,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Partner Promotion Banner: Flat ₹599 */}
+        {/* Partner Promotion Banner: ₹501 Onboarding + ₹201/mo */}
         <section className="bg-stone-900 text-white rounded-3xl p-8 sm:p-12 relative overflow-hidden shadow-xl space-y-6">
           <div className="max-w-3xl space-y-4 relative z-10">
             <span className="inline-flex items-center gap-1.5 bg-orange-600/30 border border-orange-500/40 text-orange-300 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
@@ -381,11 +401,11 @@ export default function HomePage() {
 
             <h2 className="text-2xl sm:text-4xl font-black tracking-tight">
               Keep 100% of Your Culinary Profits. <br />
-              <span className="text-orange-400">List Your Cloud Kitchen for Flat ₹599/Month.</span>
+              <span className="text-orange-400">₹501 Setup + Flat ₹201/Month to Stay Active.</span>
             </h2>
 
             <p className="text-xs sm:text-sm text-stone-300 leading-relaxed max-w-2xl">
-              No 30% commission cuts. Direct customer UPI settlements straight to your personal bank account. Free live Kitchen Display System (KDS), automated FSSAI compliance verification, and 14-day free trial.
+              No 30% commission cuts. Direct customer UPI settlements straight to your personal bank account. Free live Kitchen Display System (KDS), automated FSSAI compliance verification, and transparent merit-based search rankings.
             </p>
 
             <div className="pt-4 flex flex-wrap items-center gap-4">
@@ -393,7 +413,7 @@ export default function HomePage() {
                 href="/partner/onboard"
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black text-xs shadow-lg transition-all hover:scale-102"
               >
-                <span>Onboard Your Kitchen (14 Days Free)</span>
+                <span>Onboard Your Kitchen (₹501 Setup)</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link

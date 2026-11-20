@@ -15,7 +15,10 @@ import {
   Plus,
   Minus,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Award,
+  TrendingUp,
+  Sparkles
 } from 'lucide-react';
 import { Kitchen, MenuItem } from '@/types';
 import { useCart } from '@/context/CartContext';
@@ -29,6 +32,7 @@ export default function KitchenStorefrontPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [loading, setLoading] = useState(true);
   const [fssaiModalOpen, setFssaiModalOpen] = useState(false);
+  const [karmaModalOpen, setKarmaModalOpen] = useState(false);
 
   const { cart, addToCart, updateQuantity, totalCount, subtotal } = useCart();
 
@@ -50,11 +54,11 @@ export default function KitchenStorefrontPage() {
   if (loading) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-12 space-y-6">
-        <div className="h-64 bg-slate-200 rounded-3xl animate-pulse" />
-        <div className="h-8 bg-slate-200 rounded w-1/3 animate-pulse" />
+        <div className="h-64 bg-stone-200 rounded-3xl animate-pulse" />
+        <div className="h-8 bg-stone-200 rounded w-1/3 animate-pulse" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[1, 2, 4].map(n => (
-            <div key={n} className="h-36 bg-slate-200 rounded-2xl animate-pulse" />
+            <div key={n} className="h-36 bg-stone-200 rounded-2xl animate-pulse" />
           ))}
         </div>
       </div>
@@ -65,13 +69,13 @@ export default function KitchenStorefrontPage() {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
         <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto" />
-        <h2 className="text-2xl font-bold text-slate-800">Kitchen Not Found</h2>
-        <p className="text-slate-500 text-sm">
+        <h2 className="text-2xl font-bold text-stone-800">Kitchen Not Found</h2>
+        <p className="text-stone-500 text-xs">
           The requested cloud kitchen may be closed or unlisted.
         </p>
         <Link
           href="/"
-          className="inline-block px-4 py-2 bg-slate-900 text-white rounded-xl text-sm font-semibold"
+          className="inline-block px-5 py-2.5 bg-stone-900 text-white rounded-xl text-xs font-bold"
         >
           Explore Other Kitchens
         </Link>
@@ -79,7 +83,6 @@ export default function KitchenStorefrontPage() {
     );
   }
 
-  // Categories present in this kitchen's menu
   const availableCategories = ['All', ...Array.from(new Set(menuItems.map(m => m.category)))];
 
   const filteredItems = selectedCategory === 'All'
@@ -91,54 +94,103 @@ export default function KitchenStorefrontPage() {
     return item ? item.quantity : 0;
   };
 
+  // Structured Data Schema for SEO
+  const restaurantSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Restaurant',
+    name: kitchen.name,
+    image: [kitchen.bannerImage, kitchen.logoImage],
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: kitchen.address,
+      addressLocality: kitchen.city,
+      postalCode: kitchen.pincode,
+      addressCountry: 'IN',
+    },
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: '28.6139',
+      longitude: '77.2090',
+    },
+    telephone: kitchen.phone,
+    servesCuisine: kitchen.cuisineTypes,
+    priceRange: '₹₹',
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: kitchen.rating,
+      reviewCount: kitchen.ratingCount,
+    },
+  };
+
   return (
     <div className="pb-28">
+      {/* Schema.org SEO Script */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(restaurantSchema) }}
+      />
+
       {/* Kitchen Hero Banner */}
-      <div className="relative h-64 sm:h-80 w-full bg-slate-900 overflow-hidden">
+      <div className="relative h-64 sm:h-80 w-full bg-stone-900 overflow-hidden">
         <img
           src={kitchen.bannerImage}
           alt={kitchen.name}
-          className="w-full h-full object-cover opacity-60"
+          className="w-full h-full object-cover opacity-65"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/40 to-transparent" />
 
         <div className="absolute bottom-6 left-0 right-0 max-w-5xl mx-auto px-4 sm:px-6 text-white space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setFssaiModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/90 hover:bg-emerald-600 text-white text-xs font-bold backdrop-blur-md shadow-md transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600/95 hover:bg-emerald-700 text-white text-xs font-bold backdrop-blur-md shadow-sm transition-colors"
             >
-              <ShieldCheck className="w-4 h-4" />
+              <ShieldCheck className="w-3.5 h-3.5" />
               <span>FSSAI Lic: {kitchen.fssaiNumber}</span>
               <Info className="w-3 h-3 text-emerald-200" />
             </button>
 
+            {/* Transparent Karma Score Pill */}
+            {kitchen.ranking && (
+              <button
+                onClick={() => setKarmaModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-600/90 hover:bg-orange-700 text-white text-xs font-bold backdrop-blur-md shadow-sm transition-colors"
+                title="View Transparent Algorithm Factors"
+              >
+                <Award className="w-3.5 h-3.5 text-amber-300" />
+                <span>Karma Score: {kitchen.ranking.visibilityScore}/100</span>
+                <span className="text-[10px] bg-white/20 px-1 rounded font-normal">
+                  {kitchen.ranking.rankTier}
+                </span>
+              </button>
+            )}
+
             {kitchen.vegOnly && (
-              <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold uppercase tracking-wider">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-700 text-white text-xs font-bold uppercase tracking-wider">
                 100% Pure Veg
               </span>
             )}
 
             <div className="flex items-center gap-1 bg-white/20 backdrop-blur-md px-2.5 py-1 rounded-full text-xs font-semibold">
               <Clock className="w-3.5 h-3.5 text-amber-300" />
-              <span>{kitchen.preparationTimeMinutes} Mins Prep Time</span>
+              <span>~{kitchen.preparationTimeMinutes} Mins Prep Time</span>
             </div>
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight">{kitchen.name}</h1>
-          <p className="text-orange-200 text-sm sm:text-base font-medium">{kitchen.tagline}</p>
+          <p className="text-orange-200 text-xs sm:text-sm font-medium">{kitchen.tagline}</p>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-300 pt-1">
-            <div className="flex items-center gap-1 text-white font-bold bg-emerald-700/80 px-2 py-0.5 rounded-md">
-              <Star className="w-3.5 h-3.5 fill-white" />
+          <div className="flex flex-wrap items-center gap-4 text-xs text-stone-300 pt-1">
+            <div className="flex items-center gap-1 text-white font-bold bg-emerald-800/90 px-2 py-0.5 rounded-md">
+              <Star className="w-3 h-3 fill-white" />
               <span>{kitchen.rating}</span>
-              <span className="text-slate-300 font-normal">({kitchen.ratingCount} reviews)</span>
+              <span className="text-stone-300 font-normal">({kitchen.ratingCount} reviews)</span>
             </div>
             <div className="flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-rose-400" />
               <span>{kitchen.address}, {kitchen.city} - {kitchen.pincode}</span>
             </div>
-            <div className="flex items-center gap-1 text-slate-300">
+            <div className="flex items-center gap-1 text-stone-300">
               <Phone className="w-3.5 h-3.5 text-sky-400" />
               <span>{kitchen.phone}</span>
             </div>
@@ -149,7 +201,7 @@ export default function KitchenStorefrontPage() {
       {/* Main Container */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 space-y-8">
         {/* Category Pills Bar */}
-        <div className="sticky top-16 z-30 bg-slate-50/95 backdrop-blur-md py-3 -mx-4 px-4 border-b border-slate-200">
+        <div className="sticky top-16 z-30 bg-[#fdfbf7]/95 backdrop-blur-md py-3 -mx-4 px-4 border-b border-stone-200">
           <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
             {availableCategories.map(cat => (
               <button
@@ -157,8 +209,8 @@ export default function KitchenStorefrontPage() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
                   selectedCategory === cat
-                    ? 'bg-slate-900 text-white shadow'
-                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                    ? 'bg-stone-900 text-white shadow-xs'
+                    : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
                 }`}
               >
                 {cat}
@@ -170,10 +222,10 @@ export default function KitchenStorefrontPage() {
         {/* Menu Items Grid */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="text-lg font-black text-stone-900">
               {selectedCategory === 'All' ? 'Full Kitchen Menu' : selectedCategory} ({filteredItems.length})
             </h2>
-            <span className="text-xs text-slate-500">Freshly cooked to order</span>
+            <span className="text-xs text-stone-500">Freshly cooked in small batches</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -183,59 +235,57 @@ export default function KitchenStorefrontPage() {
               return (
                 <div
                   key={item.id}
-                  className="bg-white rounded-2xl p-4 border border-slate-200 hover:border-slate-300 shadow-sm transition-all flex justify-between gap-4"
+                  className="bg-white rounded-3xl p-5 border border-stone-200/90 hover:border-orange-200 shadow-xs transition-all flex justify-between gap-4"
                 >
-                  {/* Left: Dish Information */}
+                  {/* Left: Dish Info */}
                   <div className="space-y-2 flex-1">
                     <div className="flex items-center gap-2">
-                      {/* Veg / Non-Veg Indicator */}
                       <div
-                        className={`w-4 h-4 border-2 rounded-sm flex items-center justify-center p-0.5 ${
+                        className={`w-3.5 h-3.5 border-2 rounded-sm flex items-center justify-center p-0.5 ${
                           item.isVeg ? 'border-emerald-600' : 'border-rose-600'
                         }`}
                         title={item.isVeg ? 'Vegetarian' : 'Non-Vegetarian'}
                       >
                         <div
-                          className={`w-2 h-2 rounded-full ${
+                          className={`w-1.5 h-1.5 rounded-full ${
                             item.isVeg ? 'bg-emerald-600' : 'bg-rose-600'
                           }`}
                         />
                       </div>
-                      <span className="text-xs text-slate-500 font-medium">{item.category}</span>
+                      <span className="text-xs text-stone-500 font-medium">{item.category}</span>
                     </div>
 
-                    <h3 className="font-bold text-slate-900 text-base leading-snug">{item.name}</h3>
-                    <div className="text-base font-extrabold text-slate-900">₹{item.price}</div>
-                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{item.description}</p>
+                    <h3 className="font-bold text-stone-900 text-sm leading-snug">{item.name}</h3>
+                    <div className="text-base font-black text-stone-900">₹{item.price}</div>
+                    <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">{item.description}</p>
                   </div>
 
-                  {/* Right: Dish Image & Add Button */}
+                  {/* Right: Image & Stepper */}
                   <div className="relative w-32 h-32 shrink-0 flex flex-col items-center">
                     <img
                       src={item.image}
                       alt={item.name}
-                      className="w-full h-24 object-cover rounded-xl border border-slate-100"
+                      className="w-full h-24 object-cover rounded-2xl border border-stone-100"
                     />
 
-                    {/* Add / Stepper Button */}
                     <div className="absolute -bottom-2 w-24">
                       {qty === 0 ? (
                         <button
                           onClick={() => addToCart(item, kitchen.name)}
                           disabled={!item.isAvailable}
-                          className={`w-full py-1.5 rounded-lg text-xs font-black shadow-md border uppercase transition-all ${
+                          className={`w-full py-1.5 rounded-xl text-xs font-black shadow-md border uppercase transition-all ${
                             item.isAvailable
-                              ? 'bg-white hover:bg-brand-50 text-emerald-700 border-emerald-300 hover:border-emerald-500'
-                              : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                              ? 'bg-white hover:bg-orange-50 text-emerald-800 border-emerald-300 hover:border-emerald-500'
+                              : 'bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed'
                           }`}
                         >
                           {item.isAvailable ? 'ADD +' : 'Sold Out'}
                         </button>
                       ) : (
-                        <div className="w-full py-1 bg-slate-900 text-white rounded-lg text-xs font-bold shadow-md flex items-center justify-between px-2">
+                        <div className="w-full py-1 bg-stone-900 text-white rounded-xl text-xs font-bold shadow-md flex items-center justify-between px-2">
                           <button
                             onClick={() => updateQuantity(item.id, -1)}
-                            className="p-1 hover:text-brand-400"
+                            className="p-1 hover:text-orange-400"
                             aria-label="Decrease quantity"
                           >
                             <Minus className="w-3.5 h-3.5" />
@@ -243,7 +293,7 @@ export default function KitchenStorefrontPage() {
                           <span>{qty}</span>
                           <button
                             onClick={() => updateQuantity(item.id, 1)}
-                            className="p-1 hover:text-brand-400"
+                            className="p-1 hover:text-orange-400"
                             aria-label="Increase quantity"
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -259,23 +309,23 @@ export default function KitchenStorefrontPage() {
         </div>
       </div>
 
-      {/* Floating Checkout Bar if cart has items */}
+      {/* Floating Checkout Bar */}
       {totalCount > 0 && (
         <div className="fixed bottom-4 left-4 right-4 z-40 max-w-xl mx-auto">
           <Link
             href="/cart"
-            className="w-full bg-gradient-to-r from-slate-900 to-slate-800 text-white p-4 rounded-2xl shadow-2xl flex items-center justify-between border border-slate-700 hover:scale-[1.02] transition-transform"
+            className="w-full bg-stone-900 text-white p-4 rounded-2xl shadow-2xl flex items-center justify-between border border-stone-700 hover:scale-[1.01] transition-transform"
           >
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center font-bold text-white shadow-md">
+              <div className="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center font-bold text-white shadow-md">
                 <ShoppingBag className="w-5 h-5" />
               </div>
               <div>
                 <div className="text-sm font-extrabold flex items-center gap-2">
-                  <span>{totalCount} {totalCount === 1 ? 'item' : 'items'} in Cart</span>
-                  <span className="text-brand-300">· ₹{subtotal}</span>
+                  <span>{totalCount} {totalCount === 1 ? 'dish' : 'dishes'} in Cart</span>
+                  <span className="text-orange-300">· ₹{subtotal}</span>
                 </div>
-                <p className="text-xs text-slate-400">From {kitchen.name}</p>
+                <p className="text-xs text-stone-400">{kitchen.name}</p>
               </div>
             </div>
 
@@ -287,62 +337,116 @@ export default function KitchenStorefrontPage() {
         </div>
       )}
 
-      {/* FSSAI Verification Details Modal */}
+      {/* FSSAI Modal */}
       {fssaiModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-stone-200">
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-6 h-6 text-emerald-600" />
-                <h3 className="font-extrabold text-lg text-slate-900">FSSAI Compliance Profile</h3>
+                <h3 className="font-black text-base text-stone-900">FSSAI Compliance Verification</h3>
               </div>
               <button
                 onClick={() => setFssaiModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1"
+                className="text-stone-400 hover:text-stone-600 text-sm font-bold p-1"
               >
                 ✕
               </button>
             </div>
 
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2">
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-emerald-800 font-semibold">Verification Status:</span>
-                <span className="text-xs font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-full uppercase">
+                <span className="font-semibold text-emerald-900">Status:</span>
+                <span className="font-extrabold bg-emerald-700 text-white px-2 py-0.5 rounded-full uppercase text-[10px]">
                   {kitchen.fssaiStatus}
                 </span>
               </div>
-              <div className="text-sm font-mono font-bold text-slate-800">
+              <div className="text-sm font-mono font-bold text-stone-900">
                 Lic. No: {kitchen.fssaiNumber}
               </div>
-              <p className="text-xs text-emerald-700 leading-relaxed">
-                {kitchen.fssaiVerificationNotes || 'Audited and verified compliant under Food Safety and Standards Authority of India (FSSAI) guidelines.'}
+              <p className="text-emerald-800 leading-relaxed">
+                {kitchen.fssaiVerificationNotes || 'Audited under Food Safety and Standards Authority of India (FSSAI) guidelines.'}
               </p>
-            </div>
-
-            <div className="space-y-2 text-xs text-slate-600">
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-400">Kitchen Legal Entity:</span>
-                <span className="font-semibold text-slate-800">{kitchen.name}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-400">Head Chef / Owner:</span>
-                <span className="font-semibold text-slate-800">{kitchen.ownerName}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-400">Registered City:</span>
-                <span className="font-semibold text-slate-800">{kitchen.city} ({kitchen.pincode})</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-slate-400">Direct UPI Payouts:</span>
-                <span className="font-semibold text-emerald-600">Active ({kitchen.upiId})</span>
-              </div>
             </div>
 
             <button
               onClick={() => setFssaiModalOpen(false)}
-              className="w-full py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800"
+              className="w-full py-2.5 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800"
             >
               Close
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Karma / Transparent Visibility Algorithm Modal */}
+      {karmaModalOpen && kitchen.ranking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-4 shadow-2xl border border-stone-200">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center gap-2">
+                <Award className="w-6 h-6 text-orange-600" />
+                <div>
+                  <h3 className="font-black text-base text-stone-900">Transparent Karma & Ranking Score</h3>
+                  <p className="text-[11px] text-stone-500">100% Publicly Auditable Performance Factors</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setKarmaModalOpen(false)}
+                className="text-stone-400 hover:text-stone-600 text-sm font-bold p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="bg-stone-50 rounded-2xl p-4 border border-stone-200 space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-stone-700">Karma Score:</span>
+                <span className="text-xl font-black text-orange-700">
+                  {kitchen.ranking.visibilityScore}/100
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-stone-200 pt-2">
+                <span className="text-stone-500">Performance Tier:</span>
+                <span className="font-bold bg-orange-100 text-orange-900 px-2 py-0.5 rounded-full text-[11px]">
+                  {kitchen.ranking.rankTier}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-xs text-stone-600">
+              <h4 className="font-bold text-stone-800">Parameters Driving This Rank:</h4>
+              <div className="space-y-1.5">
+                <div className="flex justify-between py-1 border-b border-stone-100">
+                  <span>1. Subscription Tenure:</span>
+                  <span className="font-bold text-stone-900">{kitchen.ranking.tenureMonths} Months Active</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-stone-100">
+                  <span>2. Order Fulfillment Reliability:</span>
+                  <span className="font-bold text-emerald-700">{kitchen.ranking.fulfillmentRate}% ({kitchen.ranking.ordersFulfilled} fulfilled / {kitchen.ranking.ordersRejected} rejected)</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-stone-100">
+                  <span>3. Customer Ratings:</span>
+                  <span className="font-bold text-stone-900">{kitchen.ranking.customerRating}★ ({kitchen.ranking.ratingCount} reviews)</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-stone-100">
+                  <span>4. Total Orders Fulfilled:</span>
+                  <span className="font-bold text-stone-900">{kitchen.ranking.totalOrdersCompleted} Meals</span>
+                </div>
+                <div className="flex justify-between py-1">
+                  <span>5. Fee Payment Status:</span>
+                  <span className={`font-bold ${kitchen.ranking.isPaymentOverdue ? 'text-rose-600' : 'text-emerald-600'}`}>
+                    {kitchen.ranking.isPaymentOverdue ? `Overdue (${kitchen.ranking.daysOverdue} days)` : 'Active & On Time'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setKarmaModalOpen(false)}
+              className="w-full py-2.5 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800"
+            >
+              Understood
             </button>
           </div>
         </div>
