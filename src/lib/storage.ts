@@ -1,0 +1,227 @@
+import fs from 'fs';
+import path from 'path';
+import {
+  Kitchen,
+  MenuItem,
+  Order,
+  SubscriptionRecord,
+  TelegramConfig,
+  AIAgentAuditLog,
+  PlatformStats
+} from '@/types';
+import {
+  INITIAL_KITCHENS,
+  INITIAL_MENU_ITEMS,
+  INITIAL_ORDERS,
+  INITIAL_SUBSCRIPTIONS,
+  INITIAL_TELEGRAM_CONFIG,
+  INITIAL_AI_LOGS
+} from './seed';
+
+interface DatabaseSchema {
+  kitchens: Kitchen[];
+  menuItems: MenuItem[];
+  orders: Order[];
+  subscriptions: SubscriptionRecord[];
+  telegramConfig: TelegramConfig;
+  aiLogs: AIAgentAuditLog[];
+}
+
+// In-memory cache for fast access
+let memoryDb: DatabaseSchema = {
+  kitchens: INITIAL_KITCHENS,
+  menuItems: INITIAL_MENU_ITEMS,
+  orders: INITIAL_ORDERS,
+  subscriptions: INITIAL_SUBSCRIPTIONS,
+  telegramConfig: INITIAL_TELEGRAM_CONFIG,
+  aiLogs: INITIAL_AI_LOGS,
+};
+
+const DB_DIR = path.join(process.cwd(), '.data');
+const DB_FILE = path.join(DB_DIR, 'db.json');
+
+function initDb(): DatabaseSchema {
+  try {
+    if (typeof window === 'undefined') {
+      if (!fs.existsSync(DB_DIR)) {
+        fs.mkdirSync(DB_DIR, { recursive: true });
+      }
+      if (fs.existsSync(DB_FILE)) {
+        const content = fs.readFileSync(DB_FILE, 'utf-8');
+        memoryDb = JSON.parse(content);
+      } else {
+        fs.writeFileSync(DB_FILE, JSON.stringify(memoryDb, null, 2), 'utf-8');
+      }
+    }
+  } catch (err) {
+    console.warn('Storage persistence fallback to memory:', err);
+  }
+  return memoryDb;
+}
+
+function persistDb(): void {
+  try {
+    if (typeof window === 'undefined') {
+      if (!fs.existsSync(DB_DIR)) {
+        fs.mkdirSync(DB_DIR, { recursive: true });
+      }
+      fs.writeFileSync(DB_FILE, JSON.stringify(memoryDb, null, 2), 'utf-8');
+    }
+  } catch (err) {
+    console.warn('Could not write to disk:', err);
+  }
+}
+
+// Kitchen operations
+export function getKitchens(): Kitchen[] {
+  initDb();
+  return memoryDb.kitchens;
+}
+
+export function getKitchenById(id: string): Kitchen | undefined {
+  initDb();
+  return memoryDb.kitchens.find(k => k.id === id);
+}
+
+export function addKitchen(kitchen: Kitchen): Kitchen {
+  initDb();
+  memoryDb.kitchens.unshift(kitchen);
+  persistDb();
+  return kitchen;
+}
+
+export function updateKitchen(id: string, updates: Partial<Kitchen>): Kitchen | null {
+  initDb();
+  const idx = memoryDb.kitchens.findIndex(k => k.id === id);
+  if (idx === -1) return null;
+  memoryDb.kitchens[idx] = { ...memoryDb.kitchens[idx], ...updates };
+  persistDb();
+  return memoryDb.kitchens[idx];
+}
+
+// Menu operations
+export function getMenuItems(kitchenId?: string): MenuItem[] {
+  initDb();
+  if (kitchenId) {
+    return memoryDb.menuItems.filter(m => m.kitchenId === kitchenId);
+  }
+  return memoryDb.menuItems;
+}
+
+export function addMenuItem(item: MenuItem): MenuItem {
+  initDb();
+  memoryDb.menuItems.push(item);
+  persistDb();
+  return item;
+}
+
+export function updateMenuItem(id: string, updates: Partial<MenuItem>): MenuItem | null {
+  initDb();
+  const idx = memoryDb.menuItems.findIndex(m => m.id === id);
+  if (idx === -1) return null;
+  memoryDb.menuItems[idx] = { ...memoryDb.menuItems[idx], ...updates };
+  persistDb();
+  return memoryDb.menuItems[idx];
+}
+
+export function deleteMenuItem(id: string): boolean {
+  initDb();
+  const initialLen = memoryDb.menuItems.length;
+  memoryDb.menuItems = memoryDb.menuItems.filter(m => m.id !== id);
+  persistDb();
+  return memoryDb.menuItems.length < initialLen;
+}
+
+// Orders operations
+export function getOrders(kitchenId?: string): Order[] {
+  initDb();
+  if (kitchenId) {
+    return memoryDb.orders.filter(o => o.kitchenId === kitchenId);
+  }
+  return memoryDb.orders;
+}
+
+export function getOrderById(id: string): Order | undefined {
+  initDb();
+  return memoryDb.orders.find(o => o.id === id);
+}
+
+export function addOrder(order: Order): Order {
+  initDb();
+  memoryDb.orders.unshift(order);
+  persistDb();
+  return order;
+}
+
+export function updateOrderStatus(orderId: string, status: Order['status']): Order | null {
+  initDb();
+  const idx = memoryDb.orders.findIndex(o => o.id === orderId);
+  if (idx === -1) return null;
+  memoryDb.orders[idx].status = status;
+  persistDb();
+  return memoryDb.orders[idx];
+}
+
+// Subscriptions
+export function getSubscriptions(): SubscriptionRecord[] {
+  initDb();
+  return memoryDb.subscriptions;
+}
+
+export function addSubscription(sub: SubscriptionRecord): SubscriptionRecord {
+  initDb();
+  memoryDb.subscriptions.unshift(sub);
+  persistDb();
+  return sub;
+}
+
+// Telegram
+export function getTelegramConfig(): TelegramConfig {
+  initDb();
+  return memoryDb.telegramConfig;
+}
+
+export function updateTelegramConfig(config: TelegramConfig): TelegramConfig {
+  initDb();
+  memoryDb.telegramConfig = config;
+  persistDb();
+  return memoryDb.telegramConfig;
+}
+
+// AI Logs
+export function getAILogs(): AIAgentAuditLog[] {
+  initDb();
+  return memoryDb.aiLogs;
+}
+
+export function addAILog(log: AIAgentAuditLog): AIAgentAuditLog {
+  initDb();
+  memoryDb.aiLogs.unshift(log);
+  if (memoryDb.aiLogs.length > 100) {
+    memoryDb.aiLogs.pop();
+  }
+  persistDb();
+  return log;
+}
+
+// Platform Stats
+export function getPlatformStats(): PlatformStats {
+  initDb();
+  const totalKitchens = memoryDb.kitchens.length;
+  const activeKitchens = memoryDb.kitchens.filter(k => k.isOpen && k.fssaiStatus === 'verified').length;
+  const pendingApprovals = memoryDb.kitchens.filter(k => k.fssaiStatus === 'pending').length;
+  const activeSubscriptions = memoryDb.kitchens.filter(k => k.subscriptionStatus === 'active').length;
+  const monthlyRecurringRevenue = activeSubscriptions * 599;
+  const totalOrders = memoryDb.orders.length;
+  const platformGmv = memoryDb.orders.reduce((sum, o) => sum + (o.grandTotal || 0), 0);
+
+  return {
+    totalKitchens,
+    activeKitchens,
+    pendingApprovals,
+    activeSubscriptions,
+    monthlyRecurringRevenue,
+    totalOrders,
+    platformGmv,
+  };
+}
