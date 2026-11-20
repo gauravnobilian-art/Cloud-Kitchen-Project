@@ -6,15 +6,27 @@ import { notifyNewKitchenOnboarded } from '@/lib/telegram';
 import { Kitchen } from '@/types';
 import { computeKitchenRanking } from '@/lib/ranking';
 import { sanitizeKitchen } from '@/lib/auth';
+import { filterKitchensByCustomerLocation } from '@/lib/location';
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status');
+    const latParam = searchParams.get('lat');
+    const lngParam = searchParams.get('lng');
     let kitchens = getKitchens();
 
     if (status) {
       kitchens = kitchens.filter(k => k.fssaiStatus === status);
+    }
+
+    // Strict pinpoint location filtering if customer GPS is provided
+    if (latParam && lngParam) {
+      const cLat = parseFloat(latParam);
+      const cLng = parseFloat(lngParam);
+      if (!isNaN(cLat) && !isNaN(cLng)) {
+        kitchens = filterKitchensByCustomerLocation(kitchens, cLat, cLng);
+      }
     }
 
     const sanitized = kitchens.map(sanitizeKitchen);
@@ -116,6 +128,9 @@ export async function POST(request: Request) {
       vegOnly: Boolean(vegOnly),
       bannerImage: bannerImage || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80',
       logoImage: logoImage || 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=300&q=80',
+      latitude: body.latitude ? Number(body.latitude) : 28.6139,
+      longitude: body.longitude ? Number(body.longitude) : 77.2090,
+      deliveryRadiusKm: body.deliveryRadiusKm ? Number(body.deliveryRadiusKm) : 5.0,
       createdAt: new Date().toISOString(),
     };
 

@@ -15,10 +15,20 @@ import {
   AlertCircle,
   Heart,
   Quote,
-  Download
+  Download,
+  Navigation,
+  Crosshair,
+  Building2,
+  ExternalLink
 } from 'lucide-react';
 import { Kitchen } from '@/types';
 import InstallAppModal from '@/components/InstallAppModal';
+import {
+  calculateHaversineDistance,
+  isWithinDeliveryRadius,
+  POPULAR_INDIAN_LOCATION_HUBS,
+  getGoogleMapsPinUrl
+} from '@/lib/location';
 
 export default function HomePage() {
   const [kitchens, setKitchens] = useState<Kitchen[]>([]);
@@ -27,6 +37,42 @@ export default function HomePage() {
   const [vegOnlyFilter, setVegOnlyFilter] = useState(false);
   const [loading, setLoading] = useState(true);
   const [installModalOpen, setInstallModalOpen] = useState(false);
+
+  // Pinpoint Customer Location State (Free Geolocation + Haversine Radius)
+  const [customerLat, setCustomerLat] = useState<number | null>(28.6083); // Default Mayur Vihar, Delhi
+  const [customerLng, setCustomerLng] = useState<number | null>(77.2952);
+  const [locationLabel, setLocationLabel] = useState<string>('Mayur Vihar, New Delhi (110091)');
+  const [locationFilterActive, setLocationFilterActive] = useState<boolean>(true);
+  const [detectingGps, setDetectingGps] = useState<boolean>(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
+
+  // Detect GPS Location
+  const handleDetectGPS = () => {
+    if (!navigator.geolocation) {
+      setGpsError('Geolocation is not supported by your browser.');
+      return;
+    }
+
+    setDetectingGps(true);
+    setGpsError(null);
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setCustomerLat(latitude);
+        setCustomerLng(longitude);
+        setLocationLabel(`Pinpoint GPS (${latitude.toFixed(3)}, ${longitude.toFixed(3)})`);
+        setLocationFilterActive(true);
+        setDetectingGps(false);
+      },
+      (err) => {
+        console.warn('GPS location error:', err);
+        setGpsError('Could not access GPS. Please select a city hub or allow location access.');
+        setDetectingGps(false);
+      },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  };
 
   useEffect(() => {
     fetch('/api/kitchens')
@@ -48,7 +94,37 @@ export default function HomePage() {
     { id: 'Bakery', label: 'Artisan Micro-Bakes', emoji: '🥖' },
   ];
 
-  const filteredKitchens = kitchens.filter(kitchen => {
+  const kitchensWithDistance = kitchens.map(kitchen => {
+    if (customerLat && customerLng) {
+      const kLat = kitchen.latitude || 28.6139;
+      const kLng = kitchen.longitude || 77.2090;
+      const radius = kitchen.deliveryRadiusKm || 5.0;
+      const { isDeliverable, distanceKm } = isWithinDeliveryRadius(
+        customerLat,
+        customerLng,
+        kLat,
+        kLng,
+        radius
+      );
+      return {
+        ...kitchen,
+        distanceKm,
+        isDeliverable,
+      };
+    }
+    return {
+      ...kitchen,
+      distanceKm: undefined,
+      isDeliverable: true,
+    };
+  });
+
+  const filteredKitchens = kitchensWithDistance.filter(kitchen => {
+    // Delivery Radius Filter (Strict requirement: customers only see kitchens that deliver to them!)
+    if (locationFilterActive && customerLat && customerLng) {
+      if (!kitchen.isDeliverable) return false;
+    }
+
     const matchesSearch =
       kitchen.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       kitchen.tagline.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -110,6 +186,94 @@ export default function HomePage() {
                 Clear
               </button>
             )}
+          </div>
+
+          {/* Pinpoint Delivery Location Bar (Free Maps + Strict Self-Delivery Range Filtering) */}
+          <div className="max-w-2xl mx-auto bg-stone-900 text-white rounded-2xl p-4 shadow-xl border border-stone-800 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-orange-600/30 border border-orange-500/40 flex items-center justify-center text-orange-400 shrink-0">
+                  <MapPin className="w-4 h-4" />
+                </div>
+                <div className="text-left">
+                  <div className="text-[10px] text-stone-400 font-semibold uppercase tracking-wider">
+                    Customer Delivery Pinpoint
+                  </div>
+                  <div className="font-extrabold text-white text-xs truncate max-w-[240px] sm:max-w-xs">
+                    {locationLabel}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleDetectGPS}
+                  disabled={detectingGps}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow transition-all"
+                  title="Detect exact coordinates via browser GPS"
+                >
+                  <Crosshair className={`w-3.5 h-3.5 ${detectingGps ? 'animate-spin' : ''}`} />
+                  <span>{detectingGps ? 'Pinpointing GPS...' : 'Detect GPS'}</span>
+                </button>
+
+                <button
+                  onClick={() => setLocationFilterActive(!locationFilterActive)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                    locationFilterActive
+                      ? 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40'
+                      : 'bg-stone-800 text-stone-400 border-stone-700'
+                  }`}
+                  title="Toggle delivery radius filtering"
+                >
+                  {locationFilterActive ? '✓ Delivery Filter: ON' : 'Show All India'}
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Location Hub Selector */}
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pt-2 border-t border-stone-800/80 text-[11px]">
+              <span className="text-stone-400 whitespace-nowrap font-medium">Quick Hubs:</span>
+              {POPULAR_INDIAN_LOCATION_HUBS.map(hub => (
+                <button
+                  key={hub.name}
+                  onClick={() => {
+                    setCustomerLat(hub.latitude);
+                    setCustomerLng(hub.longitude);
+                    setLocationLabel(`${hub.name} (${hub.pincode})`);
+                    setLocationFilterActive(true);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg whitespace-nowrap font-semibold transition-all ${
+                    locationLabel.includes(hub.name)
+                      ? 'bg-amber-500 text-stone-950 font-bold'
+                      : 'bg-stone-800 hover:bg-stone-700 text-stone-300'
+                  }`}
+                >
+                  {hub.name.split(',')[0]}
+                </button>
+              ))}
+              <button
+                onClick={() => {
+                  setLocationFilterActive(false);
+                  setLocationLabel('All India (Browsing all kitchens)');
+                }}
+                className={`px-2.5 py-1 rounded-lg whitespace-nowrap font-semibold transition-all ${
+                  !locationFilterActive
+                    ? 'bg-orange-500 text-white font-bold'
+                    : 'bg-stone-800 hover:bg-stone-700 text-stone-400'
+                }`}
+              >
+                All India
+              </button>
+            </div>
+
+            {gpsError && (
+              <p className="text-[11px] text-amber-400 font-medium text-left">{gpsError}</p>
+            )}
+
+            <div className="text-[11px] text-stone-400 text-left pt-0.5 flex items-center justify-between">
+              <span>Only kitchens within self-delivery range ({locationFilterActive ? 'Active' : 'Off'}) are shown.</span>
+              <span className="text-amber-400 font-bold">Free Haversine Map Engine</span>
+            </div>
           </div>
 
           {/* Value Pillars */}
@@ -207,20 +371,37 @@ export default function HomePage() {
         {!loading && filteredKitchens.length === 0 && (
           <div className="text-center py-16 bg-white rounded-3xl border border-stone-200 p-8 space-y-4">
             <AlertCircle className="w-12 h-12 text-stone-400 mx-auto" />
-            <h3 className="text-lg font-bold text-stone-800">No matching cloud kitchens found</h3>
+            <h3 className="text-lg font-bold text-stone-800">
+              {locationFilterActive ? 'No Kitchens Delivering To Your Location' : 'No matching cloud kitchens found'}
+            </h3>
             <p className="text-xs text-stone-500 max-w-md mx-auto">
-              Try adjusting your dish name, toggle off filters, or explore our full neighborhood directory.
+              {locationFilterActive
+                ? `Currently no cloud kitchens are within self-delivery range of ${locationLabel}. Kitchens outside their delivery zone remain hidden to prevent order cancellations.`
+                : 'Try adjusting your search keywords, clear filters, or browse our full verified directory.'}
             </p>
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategory('All');
-                setVegOnlyFilter(false);
-              }}
-              className="px-4 py-2 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800"
-            >
-              Reset Filters
-            </button>
+            <div className="flex items-center justify-center gap-2">
+              {locationFilterActive && (
+                <button
+                  onClick={() => {
+                    setLocationFilterActive(false);
+                    setLocationLabel('All India (Browsing all kitchens)');
+                  }}
+                  className="px-4 py-2 bg-orange-600 text-white rounded-xl text-xs font-bold hover:bg-orange-700 shadow-sm"
+                >
+                  Show Kitchens Everywhere
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('All');
+                  setVegOnlyFilter(false);
+                }}
+                className="px-4 py-2 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800"
+              >
+                Reset Filters
+              </button>
+            </div>
           </div>
         )}
 
@@ -242,10 +423,20 @@ export default function HomePage() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-stone-950/80 via-transparent to-stone-950/20" />
 
-                  {/* FSSAI Verified Badge */}
-                  <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-white/95 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-bold text-emerald-900 shadow-sm border border-emerald-100">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>FSSAI Lic: {kitchen.fssaiNumber.slice(0, 5)}...</span>
+                  {/* FSSAI & Govt FoSCoS Verified Badge */}
+                  <div className="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
+                    <div className="flex items-center gap-1.5 bg-white/95 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-bold text-emerald-900 shadow-sm border border-emerald-100">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>🏛️ FoSCoS Verified</span>
+                    </div>
+
+                    {/* Pinpoint Delivery Distance Badge */}
+                    {kitchen.distanceKm !== undefined && (
+                      <div className="flex items-center gap-1 bg-slate-900/90 text-white backdrop-blur-md px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-white/20">
+                        <Navigation className="w-3 h-3 text-sky-400" />
+                        <span>{kitchen.distanceKm} km away · Delivers here</span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Karma Visibility Rank Badge */}

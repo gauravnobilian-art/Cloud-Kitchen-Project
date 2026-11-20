@@ -26,9 +26,15 @@ import {
   AlertTriangle,
   Info,
   Calendar,
-  Lock
+  Lock,
+  MapPin,
+  Navigation,
+  Crosshair,
+  Building2,
+  ExternalLink
 } from 'lucide-react';
 import { Kitchen, MenuItem, Order } from '@/types';
+import { getGoogleMapsPinUrl, getFreeOpenStreetMapEmbedUrl } from '@/lib/location';
 
 export default function KitchenDashboardPage() {
   const router = useRouter();
@@ -38,7 +44,18 @@ export default function KitchenDashboardPage() {
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [activeTab, setActiveTab] = useState<'orders' | 'menu' | 'ranking' | 'subscription'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'menu' | 'ranking' | 'subscription' | 'delivery'>('orders');
+
+  // Self-Delivery & Pinpoint Location State
+  const [kitchenLat, setKitchenLat] = useState<number>(28.6083);
+  const [kitchenLng, setKitchenLng] = useState<number>(77.2952);
+  const [deliveryRadius, setDeliveryRadius] = useState<number>(5.0);
+  const [savingDelivery, setSavingDelivery] = useState(false);
+  const [deliverySaveSuccess, setDeliverySaveSuccess] = useState(false);
+
+  // Background Govt FoSCoS Verification
+  const [verifyingGovtFssai, setVerifyingGovtFssai] = useState(false);
+  const [govtFssaiMsg, setGovtFssaiMsg] = useState<{ ok: boolean; msg: string } | null>(null);
 
   // Add Item Modal
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -89,6 +106,9 @@ export default function KitchenDashboardPage() {
 
       if (kData.success && kData.data) {
         setActiveKitchen(kData.data);
+        if (kData.data.latitude) setKitchenLat(kData.data.latitude);
+        if (kData.data.longitude) setKitchenLng(kData.data.longitude);
+        if (kData.data.deliveryRadiusKm) setDeliveryRadius(kData.data.deliveryRadiusKm);
       } else {
         router.push('/partner/login');
       }
@@ -127,6 +147,80 @@ export default function KitchenDashboardPage() {
       return () => clearInterval(interval);
     }
   }, [activeKitchenId]);
+
+  // Save Self-Delivery Radius & Pinpoint Coordinates
+  const handleSaveDeliverySettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeKitchen) return;
+    setSavingDelivery(true);
+    setDeliverySaveSuccess(false);
+
+    try {
+      const res = await fetch(`/api/kitchens/${activeKitchen.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          latitude: Number(kitchenLat),
+          longitude: Number(kitchenLng),
+          deliveryRadiusKm: Number(deliveryRadius),
+        }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        setActiveKitchen(data.data);
+        setDeliverySaveSuccess(true);
+        setTimeout(() => setDeliverySaveSuccess(false), 4000);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSavingDelivery(false);
+    }
+  };
+
+  // Capture Live GPS Coordinates of the Kitchen
+  const handleCaptureKitchenGPS = () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        setKitchenLat(pos.coords.latitude);
+        setKitchenLng(pos.coords.longitude);
+      },
+      err => console.warn(err),
+      { enableHighAccuracy: true }
+    );
+  };
+
+  // Verify FSSAI with Government FoSCoS Registry
+  const handleVerifyGovtFSSAI = async () => {
+    if (!activeKitchen) return;
+    setVerifyingGovtFssai(true);
+    setGovtFssaiMsg(null);
+
+    try {
+      const res = await fetch('/api/fssai/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          licenseNumber: activeKitchen.fssaiNumber,
+          kitchenId: activeKitchen.id,
+        }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        setGovtFssaiMsg({ ok: true, msg: data.message });
+        loadSingleKitchen();
+      } else {
+        setGovtFssaiMsg({ ok: false, msg: data.error || 'Verification failed' });
+      }
+    } catch (err: unknown) {
+      setGovtFssaiMsg({ ok: false, msg: err instanceof Error ? err.message : 'Error' });
+    } finally {
+      setVerifyingGovtFssai(false);
+    }
+  };
 
   const handlePartnerLogout = async () => {
     localStorage.removeItem('partner_token');
@@ -525,6 +619,18 @@ export default function KitchenDashboardPage() {
           <CreditCard className="w-4 h-4" />
           <span>₹201/mo Pass</span>
         </button>
+
+        <button
+          onClick={() => setActiveTab('delivery')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+            activeTab === 'delivery'
+              ? 'bg-stone-900 text-white shadow-xs'
+              : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+          }`}
+        >
+          <Navigation className="w-4 h-4 text-orange-600" />
+          <span>Self-Delivery & Location Pin</span>
+        </button>
       </div>
 
       {/* TAB 1: Live Orders (KDS) */}
@@ -868,6 +974,253 @@ export default function KitchenDashboardPage() {
               <QrCode className="w-4 h-4 text-orange-400" />
               <span>{renewing ? 'Processing Direct UPI...' : 'Renew Now (Pay ₹201 via UPI)'}</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: Self-Delivery Radius & Pinpoint Location */}
+      {activeTab === 'delivery' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Navigation className="w-5 h-5 text-orange-600" />
+                  <h2 className="font-black text-lg text-stone-900">Self-Delivery Boundary & Pinpoint Location</h2>
+                </div>
+                <p className="text-xs text-stone-500 mt-1">
+                  Define your exact kitchen coordinates and delivery reach. Customers outside your delivery radius will never see your kitchen.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCaptureKitchenGPS}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs font-bold border border-orange-200 transition-colors"
+              >
+                <Crosshair className="w-3.5 h-3.5" />
+                <span>Auto-Detect Live GPS</span>
+              </button>
+            </div>
+
+            {deliverySaveSuccess && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-bold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                <span>Delivery boundaries and pinpoint coordinates saved successfully! Customer feed updated.</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveDeliverySettings} className="space-y-5 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block font-bold text-stone-700 mb-1">Kitchen Latitude (GPS)</label>
+                  <input
+                    type="number"
+                    step="0.000001"
+                    value={kitchenLat}
+                    onChange={e => setKitchenLat(parseFloat(e.target.value) || 0)}
+                    required
+                    className="w-full p-2.5 text-xs font-mono border border-stone-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:outline-none bg-stone-50"
+                  />
+                  <p className="text-[10px] text-stone-400 mt-1">e.g. 28.6083 for Mayur Vihar / Delhi NCR</p>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-stone-700 mb-1">Kitchen Longitude (GPS)</label>
+                  <input
+                    type="number"
+                    step="0.000001"
+                    value={kitchenLng}
+                    onChange={e => setKitchenLng(parseFloat(e.target.value) || 0)}
+                    required
+                    className="w-full p-2.5 text-xs font-mono border border-stone-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:outline-none bg-stone-50"
+                  />
+                  <p className="text-[10px] text-stone-400 mt-1">e.g. 77.2954 for Mayur Vihar / Delhi NCR</p>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-stone-700 mb-1">
+                    Self-Delivery Radius: <span className="text-orange-600 font-black text-sm">{deliveryRadius} km</span>
+                  </label>
+                  <div className="flex items-center gap-3 mt-1.5">
+                    <input
+                      type="range"
+                      min="1.0"
+                      max="20.0"
+                      step="0.5"
+                      value={deliveryRadius}
+                      onChange={e => setDeliveryRadius(parseFloat(e.target.value) || 1)}
+                      className="w-full accent-orange-600 cursor-pointer"
+                    />
+                    <input
+                      type="number"
+                      min="1.0"
+                      max="25.0"
+                      step="0.5"
+                      value={deliveryRadius}
+                      onChange={e => setDeliveryRadius(parseFloat(e.target.value) || 1)}
+                      className="w-16 p-1.5 text-xs font-bold border border-stone-300 rounded-lg text-center"
+                    />
+                  </div>
+                  <p className="text-[10px] text-stone-500 mt-1">Recommended: 5 to 8 km for hot self-delivery</p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stone-100">
+                <div className="flex items-center gap-2 text-stone-600 text-[11px]">
+                  <Info className="w-4 h-4 text-orange-600 shrink-0" />
+                  <span>The backend calculates distance using the Haversine formula. Cost to you: ₹0.</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <a
+                    href={getGoogleMapsPinUrl(kitchenLat, kitchenLng, activeKitchen.name)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Verify Pin in Google Maps</span>
+                  </a>
+
+                  <button
+                    type="submit"
+                    disabled={savingDelivery}
+                    className="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 disabled:bg-stone-400 text-white rounded-xl font-bold transition-all shadow-xs"
+                  >
+                    {savingDelivery ? 'Saving Settings...' : 'Save Delivery & Coordinates'}
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            {/* Free Map Preview */}
+            <div className="mt-4 rounded-2xl overflow-hidden border border-stone-200 bg-stone-100">
+              <div className="p-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between text-xs font-semibold text-stone-700">
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-orange-600" />
+                  Live OpenStreetMap Preview (Zero Cost Embedded Map)
+                </span>
+                <span className="text-[11px] font-mono text-stone-500">
+                  {kitchenLat.toFixed(4)}, {kitchenLng.toFixed(4)}
+                </span>
+              </div>
+              <iframe
+                title="Kitchen OpenStreetMap Preview"
+                src={getFreeOpenStreetMapEmbedUrl(kitchenLat, kitchenLng, 14)}
+                className="w-full h-56 border-0"
+                loading="lazy"
+              />
+            </div>
+          </div>
+
+          {/* Government FoSCoS FSSAI Registry Validation Section */}
+          <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                  <h3 className="font-black text-lg text-stone-900">FSSAI Govt Registry Verification</h3>
+                </div>
+                <p className="text-xs text-stone-500 mt-1">
+                  License #{activeKitchen.fssaiNumber} is validated against Government Food Safety Records.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span
+                  className={`text-xs font-bold px-3 py-1 rounded-full uppercase ${
+                    activeKitchen.fssaiStatus === 'verified'
+                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                      : 'bg-amber-100 text-amber-800 border border-amber-300'
+                  }`}
+                >
+                  FSSAI {activeKitchen.fssaiStatus}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={handleVerifyGovtFSSAI}
+                  disabled={verifyingGovtFssai}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:bg-stone-400 text-white text-xs font-bold transition-colors"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${verifyingGovtFssai ? 'animate-spin' : ''}`} />
+                  <span>{verifyingGovtFssai ? 'Validating...' : 'Re-verify with Govt'}</span>
+                </button>
+              </div>
+            </div>
+
+            {govtFssaiMsg && (
+              <div
+                className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
+                  govtFssaiMsg.ok
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    : 'bg-rose-50 text-rose-800 border border-rose-200'
+                }`}
+              >
+                {govtFssaiMsg.ok ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                )}
+                <span>{govtFssaiMsg.msg}</span>
+              </div>
+            )}
+
+            {activeKitchen.fssaiGovtRecord ? (
+              <div className="bg-stone-50 rounded-2xl p-5 border border-stone-200/80 space-y-3">
+                <div className="flex items-center justify-between text-xs font-bold text-stone-800 border-b border-stone-200 pb-2">
+                  <span className="text-emerald-700 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    Verified Official FoSCoS Government Certificate
+                  </span>
+                  <a
+                    href="https://foscos.fssai.gov.in/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-stone-500 hover:text-stone-800 inline-flex items-center gap-1 font-normal text-[11px]"
+                  >
+                    <span>Verify at foscos.fssai.gov.in</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span className="text-stone-400 text-[10px] uppercase font-bold block">Registered Legal Entity</span>
+                    <span className="font-bold text-stone-900">{activeKitchen.fssaiGovtRecord.legalEntityName}</span>
+                  </div>
+
+                  <div>
+                    <span className="text-stone-400 text-[10px] uppercase font-bold block">FBO Category</span>
+                    <span className="font-semibold text-stone-800">{activeKitchen.fssaiGovtRecord.fboCategory}</span>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <span className="text-stone-400 text-[10px] uppercase font-bold block">Registered Premises Address</span>
+                    <span className="font-semibold text-stone-800">{activeKitchen.fssaiGovtRecord.registeredPremisesAddress}</span>
+                  </div>
+
+                  <div>
+                    <span className="text-stone-400 text-[10px] uppercase font-bold block">State Authority</span>
+                    <span className="font-semibold text-stone-800">{activeKitchen.fssaiGovtRecord.issuingAuthority}</span>
+                  </div>
+
+                  <div>
+                    <span className="text-stone-400 text-[10px] uppercase font-bold block">Validity Period</span>
+                    <span className="font-bold text-emerald-800">Valid until {activeKitchen.fssaiGovtRecord.expiryDate}</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-amber-50 rounded-2xl p-4 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold block">No FoSCoS Government Record linked yet.</span>
+                  Click "Re-verify with Govt" to run the background validation against the national FSSAI register.
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

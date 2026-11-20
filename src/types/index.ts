@@ -13,6 +13,21 @@ export interface KitchenRankingMetrics {
   rankTier: 'Top Bharat Kitchen' | 'Rising Star' | 'Standard Listing' | 'Deprioritized';
 }
 
+export interface FSSAIGovtRegistryRecord {
+  isGovtVerified: boolean;
+  licenseNumber: string;
+  legalEntityName: string; // Official registered entity in FoSCoS database
+  fboCategory: string; // e.g. "Petty Food Business Operator / Cloud Kitchen"
+  registeredPremisesAddress: string; // Official registered premise
+  issuingAuthority: string; // e.g. "Department of Food Safety, Govt of India"
+  issueDate: string;
+  expiryDate: string;
+  status: 'ACTIVE & COMPLIANT' | 'EXPIRED' | 'SUSPENDED';
+  authorizedProducts: string[];
+  verifiedAt: string;
+  govtVerificationSource: 'FoSCoS-FSSAI-Govt-Registry' | 'API-Setu-National-Data-Gateway';
+}
+
 export interface Kitchen {
   id: string;
   name: string;
@@ -21,6 +36,9 @@ export interface Kitchen {
   address: string;
   city: string;
   pincode: string;
+  latitude?: number; // Exact pinpoint coordinate for zero-cost routing
+  longitude?: number;
+  deliveryRadiusKm?: number; // Set by restaurant owner for self-delivery limit (e.g. 5 km)
   phone: string;
   email: string;
   ownerName: string;
@@ -31,6 +49,7 @@ export interface Kitchen {
   fssaiStatus: 'pending' | 'verified' | 'rejected';
   fssaiVerificationNotes?: string;
   fssaiExpiryDate?: string;
+  fssaiGovtRecord?: FSSAIGovtRegistryRecord; // Verified Government FoSCoS Record
   subscriptionStatus: 'active' | 'trial' | 'overdue' | 'suspended';
   onboardingFeePaid: boolean; // ₹501 onboarding fee
   monthlyFeeAmount: number; // ₹201 per month
@@ -46,6 +65,7 @@ export interface Kitchen {
   bannerImage: string;
   logoImage: string;
   createdAt: string;
+  distanceKm?: number; // Dynamically computed distance to customer
 }
 
 export interface MenuItem {
