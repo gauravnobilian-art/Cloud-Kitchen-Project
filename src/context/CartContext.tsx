@@ -7,7 +7,7 @@ interface CartContextType {
   cart: CartItem[];
   kitchenId: string | null;
   kitchenName: string | null;
-  addToCart: (item: MenuItem, kitchenName: string) => void;
+  addToCart: (item: MenuItem, kitchenName: string, selectedOptions?: string[]) => void;
   removeFromCart: (itemId: string) => void;
   updateQuantity: (itemId: string, delta: number) => void;
   clearCart: () => void;
@@ -52,13 +52,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [cart, kitchenId, kitchenName]);
 
-  const addToCart = (item: MenuItem, kName: string) => {
+  const addToCart = (item: MenuItem, kName: string, selectedOptions?: string[]) => {
     // If cart has items from another kitchen, confirm reset
     if (kitchenId && kitchenId !== item.kitchenId && cart.length > 0) {
       if (!confirm(`Your cart already contains items from "${kitchenName}". Do you want to reset your cart to order from "${kName}"?`)) {
         return;
       }
-      setCart([{ ...item, quantity: 1 }]);
+      setCart([{ ...item, quantity: 1, selectedOptions }]);
       setKitchenId(item.kitchenId);
       setKitchenName(kName);
       return;
@@ -70,9 +70,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setCart(prev => {
       const existing = prev.find(i => i.id === item.id);
       if (existing) {
-        return prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i);
+        return prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1, selectedOptions: selectedOptions || i.selectedOptions } : i);
       }
-      return [...prev, { ...item, quantity: 1 }];
+      return [...prev, { ...item, quantity: 1, selectedOptions }];
     });
   };
 

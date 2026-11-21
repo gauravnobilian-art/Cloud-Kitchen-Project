@@ -42,7 +42,78 @@ export default function KitchenStorefrontPage() {
   const [karmaModalOpen, setKarmaModalOpen] = useState(false);
   const [customerCoords, setCustomerCoords] = useState<{ lat: number; lng: number } | null>(null);
 
+  // Customization & Review State
+  const [customizingItem, setCustomizingItem] = useState<MenuItem | null>(null);
+  const [selectedCustomizations, setSelectedCustomizations] = useState<{ [title: string]: string }>({});
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewAuthor, setReviewAuthor] = useState('');
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
+
   const { cart, addToCart, updateQuantity, totalCount, subtotal } = useCart();
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('review=true')) {
+      setReviewModalOpen(true);
+    }
+  }, []);
+
+  const handleItemAddClick = (item: MenuItem) => {
+    if (kitchen?.isPaused) {
+      alert('This kitchen is currently paused for 30 minutes due to peak kitchen rush. Please check back shortly!');
+      return;
+    }
+    if (item.customizations && item.customizations.length > 0) {
+      setCustomizingItem(item);
+      const initial: { [title: string]: string } = {};
+      item.customizations.forEach(c => {
+        if (c.options.length > 0) initial[c.title] = c.options[0];
+      });
+      setSelectedCustomizations(initial);
+    } else {
+      addToCart(item, kitchen?.name || 'Cloud Kitchen');
+    }
+  };
+
+  const confirmCustomizationAdd = () => {
+    if (!customizingItem) return;
+    const choices = Object.values(selectedCustomizations).filter(Boolean);
+    addToCart(customizingItem, kitchen?.name || 'Cloud Kitchen', choices);
+    setCustomizingItem(null);
+    setSelectedCustomizations({});
+  };
+
+  const submitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!kitchen) return;
+    setReviewSubmitting(true);
+    try {
+      const newRatingCount = (kitchen.ratingCount || 0) + 1;
+      const newRating = parseFloat((((kitchen.rating || 4.5) * (kitchen.ratingCount || 1) + reviewRating) / newRatingCount).toFixed(1));
+
+      await fetch(`/api/kitchens/${kitchen.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rating: newRating,
+          ratingCount: newRatingCount,
+        }),
+      });
+
+      setKitchen({ ...kitchen, rating: newRating, ratingCount: newRatingCount });
+      setReviewSubmitted(true);
+      setTimeout(() => {
+        setReviewSubmitted(false);
+        setReviewModalOpen(false);
+      }, 2500);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     const savedLat = localStorage.getItem('ck_customer_lat');
@@ -191,8 +262,22 @@ export default function KitchenStorefrontPage() {
 
             <div className="flex items-center gap-1 bg-white/20 backdrop-blur-md px-2.5 py-1 rounded-full text-xs font-semibold">
               <Clock className="w-3.5 h-3.5 text-amber-300" />
-              <span>~{kitchen.preparationTimeMinutes} Mins Prep Time</span>
+              <span>~{kitchen.preparationTimeMinutes + (kitchen.extraPrepMinutes || 0)} Mins Prep Time</span>
             </div>
+
+            {kitchen.extraPrepMinutes && kitchen.extraPrepMinutes > 0 ? (
+              <div className="flex items-center gap-1 bg-amber-500 text-stone-950 px-2.5 py-1 rounded-full text-xs font-bold shadow-sm">
+                <Clock className="w-3.5 h-3.5" />
+                <span>Rush Mode Active (+{kitchen.extraPrepMinutes}m prep)</span>
+              </div>
+            ) : null}
+
+            {kitchen.isPaused && (
+              <div className="flex items-center gap-1 bg-rose-600 text-white px-2.5 py-1 rounded-full text-xs font-bold shadow-sm">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>Orders Paused</span>
+              </div>
+            )}
 
             <div className="flex items-center gap-1 bg-white/20 backdrop-blur-md px-2.5 py-1 rounded-full text-xs font-semibold">
               <Navigation className="w-3.5 h-3.5 text-sky-300" />
@@ -278,12 +363,34 @@ export default function KitchenStorefrontPage() {
               <Share2 className="w-3.5 h-3.5 text-amber-400" />
               <span>Share Menu</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setReviewModalOpen(true)}
+              className="inline-flex items-center gap-1.5 text-xs text-amber-300 hover:text-white bg-amber-950/80 hover:bg-amber-900 px-3 py-1 rounded-lg border border-amber-500/40 font-bold transition-colors cursor-pointer"
+            >
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <span>Rate Kitchen</span>
+            </button>
           </div>
         </div>
       </div>
 
       {/* Main Container */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 space-y-8">
+        {/* Kitchen Rush / Pause Alert Banner */}
+        {kitchen.isPaused && (
+          <div className="bg-amber-100 border-2 border-amber-400 rounded-2xl p-4 text-amber-950 flex items-center gap-3 shadow-sm animate-in fade-in">
+            <AlertTriangle className="w-6 h-6 text-amber-700 shrink-0" />
+            <div>
+              <h4 className="font-black text-sm">Kitchen Temporarily Paused For Catch-Up</h4>
+              <p className="text-xs text-amber-800">
+                The chef is currently preparing active orders to ensure peak quality and freshness. New orders will resume shortly!
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Category Pills Bar */}
         <div className="sticky top-16 z-30 bg-[#fdfbf7]/95 backdrop-blur-md py-3 -mx-4 px-4 border-b border-stone-200">
           <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
@@ -337,6 +444,11 @@ export default function KitchenStorefrontPage() {
                         />
                       </div>
                       <span className="text-xs text-stone-500 font-medium">{item.category}</span>
+                      {item.customizations && item.customizations.length > 0 && (
+                        <span className="text-[10px] font-black text-orange-700 bg-orange-100 border border-orange-300 px-1.5 py-0.5 rounded-md">
+                          ✨ Customizable
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="font-bold text-stone-900 text-sm leading-snug">{item.name}</h3>
@@ -355,15 +467,17 @@ export default function KitchenStorefrontPage() {
                     <div className="absolute -bottom-2 w-24">
                       {qty === 0 ? (
                         <button
-                          onClick={() => addToCart(item, kitchen.name)}
-                          disabled={!item.isAvailable}
+                          onClick={() => handleItemAddClick(item)}
+                          disabled={!item.isAvailable || kitchen.isPaused}
                           className={`w-full py-1.5 rounded-xl text-xs font-black shadow-md border uppercase transition-all ${
-                            item.isAvailable
+                            kitchen.isPaused
+                              ? 'bg-stone-200 text-stone-500 border-stone-300 cursor-not-allowed'
+                              : item.isAvailable
                               ? 'bg-white hover:bg-orange-50 text-emerald-800 border-emerald-300 hover:border-emerald-500'
                               : 'bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed'
                           }`}
                         >
-                          {item.isAvailable ? 'ADD +' : 'Sold Out'}
+                          {kitchen.isPaused ? 'Paused' : item.isAvailable ? 'ADD +' : 'Sold Out'}
                         </button>
                       ) : (
                         <div className="w-full py-1 bg-stone-900 text-white rounded-xl text-xs font-bold shadow-md flex items-center justify-between px-2">
@@ -593,6 +707,158 @@ export default function KitchenStorefrontPage() {
             >
               Understood
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Thali & Dish Customization Modal */}
+      {customizingItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-stone-200">
+            <div className="flex items-start justify-between border-b border-stone-100 pb-3">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-orange-600">Customize Your Meal</span>
+                <h3 className="font-black text-lg text-stone-900">{customizingItem.name}</h3>
+                <p className="text-xs text-stone-500">₹{customizingItem.price} · Freshly Prepared Ghar Ka Swad</p>
+              </div>
+              <button
+                onClick={() => { setCustomizingItem(null); setSelectedCustomizations({}); }}
+                className="text-stone-400 hover:text-stone-600 font-bold p-1 rounded-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+              {customizingItem.customizations?.map((group) => (
+                <div key={group.title} className="bg-stone-50 p-3.5 rounded-2xl border border-stone-100 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-extrabold text-xs text-stone-800">{group.title}</span>
+                    {group.required && (
+                      <span className="text-[9px] font-black bg-stone-200 text-stone-700 px-1.5 py-0.5 rounded">REQUIRED</span>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    {group.options.map((opt) => {
+                      const isSelected = (selectedCustomizations[group.title] || group.options[0]) === opt;
+                      return (
+                        <label
+                          key={opt}
+                          onClick={() => setSelectedCustomizations(prev => ({ ...prev, [group.title]: opt }))}
+                          className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer text-xs font-semibold transition-all border ${
+                            isSelected
+                              ? 'bg-orange-50 border-orange-400 text-orange-950 font-bold'
+                              : 'bg-white border-stone-200 text-stone-700 hover:border-stone-300'
+                          }`}
+                        >
+                          <span>{opt}</span>
+                          <input
+                            type="radio"
+                            name={group.title}
+                            checked={isSelected}
+                            onChange={() => setSelectedCustomizations(prev => ({ ...prev, [group.title]: opt }))}
+                            className="text-orange-600 focus:ring-orange-500 w-4 h-4"
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2">
+              <button
+                onClick={confirmCustomizationAdd}
+                className="w-full py-3 bg-stone-900 hover:bg-black text-white rounded-xl text-xs font-black shadow-lg uppercase tracking-wider flex items-center justify-center gap-2"
+              >
+                <span>Add to Cart · ₹{customizingItem.price}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Post-Delivery & Customer Review Modal */}
+      {reviewModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-stone-200">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+                  <Star className="w-5 h-5 fill-amber-500 text-amber-500" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base text-stone-900">Rate Your Kitchen Experience</h3>
+                  <p className="text-[11px] text-stone-500">{kitchen.name}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setReviewModalOpen(false)}
+                className="text-stone-400 hover:text-stone-600 font-bold p-1 rounded-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            {reviewSubmitted ? (
+              <div className="p-6 text-center space-y-2 bg-emerald-50 rounded-2xl border border-emerald-200 text-emerald-900">
+                <div className="text-3xl">🎉</div>
+                <h4 className="font-black text-sm">Thank You for Your Feedback!</h4>
+                <p className="text-xs text-emerald-700">Your review helps our local home chefs maintain transparent quality karma.</p>
+              </div>
+            ) : (
+              <form onSubmit={submitReview} className="space-y-4">
+                <div className="text-center space-y-2 py-2">
+                  <p className="text-xs text-stone-600 font-medium">How was your culinary experience?</p>
+                  <div className="flex justify-center gap-2">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <button
+                        type="button"
+                        key={s}
+                        onClick={() => setReviewRating(s)}
+                        className="p-1 hover:scale-125 transition-transform"
+                      >
+                        <Star
+                          className={`w-8 h-8 ${
+                            s <= reviewRating
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-stone-300 hover:text-amber-200'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="text-xs font-black text-amber-700">
+                    {reviewRating === 5 && '🌟 Exceptional! Pure Ghar Ka Swad'}
+                    {reviewRating === 4 && '👍 Very Good Quality & Taste'}
+                    {reviewRating === 3 && '👌 Good Meal'}
+                    {reviewRating === 2 && '⚠️ Needs Improvement'}
+                    {reviewRating === 1 && '👎 Not Satisfied'}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-stone-700">Your Review / Comments (Optional):</label>
+                  <textarea
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder="e.g. Loved the hot phulkas and dal tadka! Arrived piping hot."
+                    rows={3}
+                    className="w-full text-xs p-3 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-stone-900 resize-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={reviewSubmitting}
+                  className="w-full py-2.5 bg-stone-900 hover:bg-black text-white rounded-xl text-xs font-black shadow-md flex items-center justify-center gap-2"
+                >
+                  {reviewSubmitting ? 'Submitting...' : 'Submit 100% Verified Review'}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}

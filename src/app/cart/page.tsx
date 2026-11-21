@@ -33,6 +33,48 @@ export default function CartPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [kitchenPhone, setKitchenPhone] = useState<string>('');
 
+  // Coupon State
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponMsg, setCouponMsg] = useState<{ text: string; isError: boolean } | null>(null);
+
+  const applyCouponCode = (codeToApply?: string) => {
+    const code = (codeToApply || couponInput).trim().toUpperCase();
+    if (!code) return;
+
+    if (code === 'WELCOME50') {
+      if (subtotal < 199) {
+        setCouponMsg({ text: 'WELCOME50 requires minimum order of ₹199', isError: true });
+        return;
+      }
+      setAppliedCoupon({ code: 'WELCOME50', discount: 50 });
+      setCouponMsg({ text: '🎉 WELCOME50 applied! Flat ₹50 saved.', isError: false });
+    } else if (code === 'DESI20') {
+      if (subtotal < 250) {
+        setCouponMsg({ text: 'DESI20 requires minimum order of ₹250', isError: true });
+        return;
+      }
+      const disc = Math.round(subtotal * 0.20);
+      setAppliedCoupon({ code: 'DESI20', discount: disc });
+      setCouponMsg({ text: `🎉 DESI20 applied! 20% (₹${disc}) saved.`, isError: false });
+    } else if (code === 'TASTE30') {
+      if (subtotal < 150) {
+        setCouponMsg({ text: 'TASTE30 requires minimum order of ₹150', isError: true });
+        return;
+      }
+      setAppliedCoupon({ code: 'TASTE30', discount: 30 });
+      setCouponMsg({ text: '🎉 TASTE30 applied! Flat ₹30 saved.', isError: false });
+    } else {
+      setCouponMsg({ text: 'Invalid coupon code. Try WELCOME50 or DESI20', isError: true });
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponMsg(null);
+    setCouponInput('');
+  };
+
   useEffect(() => {
     if (kitchenId) {
       fetch(`/api/kitchens/${kitchenId}`)
@@ -69,7 +111,8 @@ export default function CartPage() {
 
   const deliveryFee = 0; // Free delivery platform feature
   const platformFee = 0; // 0% commission / zero platform fee
-  const grandTotal = subtotal + deliveryFee + platformFee;
+  const discountAmount = appliedCoupon ? appliedCoupon.discount : 0;
+  const grandTotal = Math.max(0, subtotal - discountAmount + deliveryFee + platformFee);
 
   const handleOrderViaWhatsApp = async () => {
     if (!customerName.trim() || !customerPhone.trim() || !deliveryAddress.trim()) {
@@ -77,8 +120,14 @@ export default function CartPage() {
       return;
     }
 
-    const itemsText = cart.map(i => `• ${i.quantity}x ${i.name} (₹${i.price * i.quantity})`).join('\n');
-    const msg = `*NEW FOOD ORDER FOR ${kitchenName?.toUpperCase() || 'KITCHEN'}* 🍲\n━━━━━━━━━━━━━━━━━━━━\n*Customer Details:*\n• Name: ${customerName}\n• Phone: +91 ${customerPhone}\n• Address: ${deliveryAddress}\n━━━━━━━━━━━━━━━━━━━━\n*Dishes Ordered:*\n${itemsText}\n━━━━━━━━━━━━━━━━━━━━\n*Grand Total:* ₹${grandTotal} (${paymentMethod})\n\n_Please confirm this order and share your UPI payment QR code._`;
+    const itemsText = cart.map(i => {
+      const opts = i.selectedOptions && i.selectedOptions.length > 0 ? `\n   ↳ Choices: ${i.selectedOptions.join(', ')}` : '';
+      return `• ${i.quantity}x ${i.name} (₹${i.price * i.quantity})${opts}`;
+    }).join('\n');
+
+    const couponLine = appliedCoupon ? `\n• Coupon Discount (${appliedCoupon.code}): -₹${appliedCoupon.discount}` : '';
+
+    const msg = `*NEW FOOD ORDER FOR ${kitchenName?.toUpperCase() || 'KITCHEN'}* 🍲\n━━━━━━━━━━━━━━━━━━━━\n*Customer Details:*\n• Name: ${customerName}\n• Phone: +91 ${customerPhone}\n• Address: ${deliveryAddress}\n━━━━━━━━━━━━━━━━━━━━\n*Dishes Ordered:*\n${itemsText}\n━━━━━━━━━━━━━━━━━━━━\n*Subtotal:* ₹${subtotal}${couponLine}\n*Grand Total:* ₹${grandTotal} (${paymentMethod})\n\n_Please confirm this order and share your UPI payment QR code._`;
 
     // Also register order in the platform DB so it appears on the kitchen's live KDS
     try {
@@ -98,6 +147,7 @@ export default function CartPage() {
             price: i.price,
             quantity: i.quantity,
             isVeg: i.isVeg,
+            selectedOptions: i.selectedOptions,
           })),
           grandTotal,
         }),
@@ -386,6 +436,11 @@ export default function CartPage() {
                       />
                       <span className="font-bold text-stone-800 line-clamp-1">{item.name}</span>
                     </div>
+                    {item.selectedOptions && item.selectedOptions.length > 0 && (
+                      <div className="text-[10px] text-amber-800 font-semibold bg-amber-50 rounded px-1.5 py-0.5 mt-0.5 border border-amber-200/60 inline-block">
+                        {item.selectedOptions.join(' · ')}
+                      </div>
+                    )}
                     <div className="text-stone-400">₹{item.price} each</div>
                   </div>
 
@@ -417,12 +472,89 @@ export default function CartPage() {
               ))}
             </div>
 
+            {/* Coupon Promo Code Box */}
+            <div className="border-t border-stone-100 pt-3 space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold text-stone-700">
+                <span>Apply Coupon Code</span>
+                {appliedCoupon && (
+                  <button
+                    type="button"
+                    onClick={removeCoupon}
+                    className="text-rose-600 hover:text-rose-700 text-[11px] font-bold"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+
+              {appliedCoupon ? (
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-black text-emerald-800 bg-white px-2 py-0.5 rounded border border-emerald-300">
+                      {appliedCoupon.code}
+                    </span>
+                    <span className="text-emerald-700 font-bold">Applied: -₹{appliedCoupon.discount}</span>
+                  </div>
+                  <span className="text-emerald-600 font-bold text-xs">✓ Active</span>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      placeholder="e.g. WELCOME50"
+                      value={couponInput}
+                      onChange={e => setCouponInput(e.target.value.toUpperCase())}
+                      className="flex-1 px-3 py-1.5 text-xs font-mono uppercase border border-stone-300 rounded-xl focus:ring-1 focus:ring-orange-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => applyCouponCode()}
+                      className="px-3.5 py-1.5 bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold rounded-xl"
+                    >
+                      Apply
+                    </button>
+                  </div>
+
+                  {couponMsg && (
+                    <p className={`text-[11px] font-medium ${couponMsg.isError ? 'text-rose-600' : 'text-emerald-700'}`}>
+                      {couponMsg.text}
+                    </p>
+                  )}
+
+                  <div className="flex items-center gap-1.5 text-[10px] text-stone-500 pt-0.5">
+                    <span>Try:</span>
+                    <button
+                      type="button"
+                      onClick={() => applyCouponCode('WELCOME50')}
+                      className="text-orange-700 font-bold bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200 hover:bg-orange-100"
+                    >
+                      WELCOME50 (₹50 OFF)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyCouponCode('DESI20')}
+                      className="text-orange-700 font-bold bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200 hover:bg-orange-100"
+                    >
+                      DESI20 (20% OFF)
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Bill Details */}
             <div className="border-t border-stone-100 pt-4 space-y-2 text-xs">
               <div className="flex justify-between text-stone-600">
                 <span>Food Item Total</span>
                 <span className="font-bold text-stone-900">₹{subtotal}</span>
               </div>
+              {appliedCoupon && (
+                <div className="flex justify-between text-emerald-700 font-bold">
+                  <span>Coupon Discount ({appliedCoupon.code})</span>
+                  <span>-₹{appliedCoupon.discount}</span>
+                </div>
+              )}
               <div className="flex justify-between text-emerald-700 font-semibold">
                 <span>Direct Kitchen Delivery</span>
                 <span className="uppercase">₹0 (Included)</span>

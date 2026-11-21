@@ -57,6 +57,10 @@ export interface Kitchen {
   subscriptionStartedAt: string;
   ranking: KitchenRankingMetrics;
   isOpen: boolean;
+  isPaused?: boolean; // Temporary kitchen pause during rush
+  pauseUntil?: string; // ISO timestamp
+  extraPrepMinutes?: number; // e.g. +15 mins rush mode prep surge
+  coupons?: { code: string; discountPercent?: number; flatDiscount?: number; minOrderAmount?: number; label?: string }[];
   preparationTimeMinutes: number;
   rating: number;
   ratingCount: number;
@@ -67,6 +71,12 @@ export interface Kitchen {
   createdAt: string;
   distanceKm?: number; // Dynamically computed distance to customer
   isDeliverable?: boolean; // Whether customer is within kitchen's self-delivery radius
+}
+
+export interface MenuItemCustomization {
+  title: string;
+  options: string[];
+  required?: boolean;
 }
 
 export interface MenuItem {
@@ -80,10 +90,12 @@ export interface MenuItem {
   isAvailable: boolean;
   image: string;
   prepTime: number;
+  customizations?: MenuItemCustomization[];
 }
 
 export interface CartItem extends MenuItem {
   quantity: number;
+  selectedOptions?: string[];
 }
 
 export interface OrderItem {
@@ -92,6 +104,7 @@ export interface OrderItem {
   price: number;
   quantity: number;
   isVeg: boolean;
+  selectedOptions?: string[];
 }
 
 export type OrderStatus =

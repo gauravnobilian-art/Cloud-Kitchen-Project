@@ -48,6 +48,13 @@ const rawKitchens: Omit<Kitchen, 'ranking'>[] = [
     subscriptionExpiresAt: new Date(Date.now() + 24 * 24 * 60 * 60 * 1000).toISOString(),
     subscriptionStartedAt: '2025-09-10T10:00:00.000Z',
     isOpen: true,
+    isPaused: false,
+    extraPrepMinutes: 0,
+    coupons: [
+      { code: 'WELCOME50', flatDiscount: 50, minOrderAmount: 199 },
+      { code: 'DESI20', discountPercent: 20, minOrderAmount: 250 },
+      { code: 'TASTE30', flatDiscount: 30, minOrderAmount: 150 }
+    ],
     preparationTimeMinutes: 20,
     rating: 4.9,
     ratingCount: 420,
@@ -306,6 +313,23 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
     isAvailable: true,
     image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=500&q=80',
     prepTime: 20,
+    customizations: [
+      {
+        title: 'Choice of Bread',
+        options: ['4x Tawa Phulka with Ghee', '2x Butter Naan', '2x Laccha Paratha'],
+        required: true,
+      },
+      {
+        title: 'Choice of Dal',
+        options: ['Slow-Cooked Dal Makhani', 'Yellow Dal Tadka (Hing-Jeera)'],
+        required: true,
+      },
+      {
+        title: 'Choice of Dessert',
+        options: ['Gulab Jamun (2 pcs)', 'Moong Dal Halwa', 'Kesar Phirni'],
+        required: false,
+      }
+    ],
   },
   {
     id: 'item-102',

@@ -47,7 +47,10 @@ import {
   Smartphone,
   FileSpreadsheet,
   Send,
-  Truck
+  Truck,
+  Star,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 import { Kitchen, MenuItem, Order, OrderStatus } from '@/types';
 import { getGoogleMapsPinUrl, getFreeOpenStreetMapEmbedUrl } from '@/lib/location';
@@ -62,6 +65,19 @@ export default function KitchenDashboardPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [activeTab, setActiveTab] = useState<'orders' | 'menu' | 'marketing' | 'customers' | 'reports' | 'ranking' | 'subscription' | 'delivery'>('orders');
+
+  // Tablet KDS & Fullscreen State
+  const [kdsMode, setKdsMode] = useState(false);
+  const [currentTime, setCurrentTime] = useState<string>('');
+  const [copiedCouponCode, setCopiedCouponCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCurrentTime(new Date().toLocaleTimeString());
+    const clock = setInterval(() => {
+      setCurrentTime(new Date().toLocaleTimeString());
+    }, 1000);
+    return () => clearInterval(clock);
+  }, []);
 
   // Sound Alerts & Kitchen Bell State
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -256,6 +272,44 @@ export default function KitchenDashboardPage() {
       console.error(err);
     } finally {
       setSavingDelivery(false);
+    }
+  };
+
+  // Instant Rush Hour Prep Time Throttle (+15m)
+  const toggleRushMode = async () => {
+    if (!activeKitchen) return;
+    const newMinutes = (activeKitchen.extraPrepMinutes && activeKitchen.extraPrepMinutes > 0) ? 0 : 15;
+    try {
+      const res = await fetch(`/api/kitchens/${activeKitchen.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ extraPrepMinutes: newMinutes }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setActiveKitchen(data.data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Instant Kitchen Pause / Rush Relief Toggle
+  const toggleKitchenPause = async () => {
+    if (!activeKitchen) return;
+    const newPause = !activeKitchen.isPaused;
+    try {
+      const res = await fetch(`/api/kitchens/${activeKitchen.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isPaused: newPause }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setActiveKitchen(data.data);
+      }
+    } catch (err) {
+      console.error(err);
     }
   };
 
@@ -840,6 +894,47 @@ export default function KitchenDashboardPage() {
             <span>{activeKitchen.isOpen ? 'Kitchen Open' : 'Kitchen Closed'}</span>
           </button>
 
+          {/* Rush Hour Prep Time Throttle */}
+          <button
+            type="button"
+            onClick={toggleRushMode}
+            className={`flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer ${
+              activeKitchen.extraPrepMinutes && activeKitchen.extraPrepMinutes > 0
+                ? 'bg-amber-500 text-stone-950 font-black border border-amber-600 animate-pulse'
+                : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+            }`}
+            title="Add +15 minutes prep time to storefront when kitchen is flooded with orders"
+          >
+            <Clock className="w-3.5 h-3.5 text-amber-700" />
+            <span>{activeKitchen.extraPrepMinutes && activeKitchen.extraPrepMinutes > 0 ? 'Rush (+15m ON)' : 'Rush Mode'}</span>
+          </button>
+
+          {/* Kitchen Orders Pause Toggle */}
+          <button
+            type="button"
+            onClick={toggleKitchenPause}
+            className={`flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer ${
+              activeKitchen.isPaused
+                ? 'bg-rose-600 text-white font-black border border-rose-700 animate-pulse'
+                : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+            }`}
+            title="Temporarily pause incoming orders while kitchen catches up"
+          >
+            <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
+            <span>{activeKitchen.isPaused ? '⏸️ Paused (Resume)' : 'Pause Orders'}</span>
+          </button>
+
+          {/* Full-Screen Tablet KDS Mode */}
+          <button
+            type="button"
+            onClick={() => setKdsMode(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs transition-colors cursor-pointer"
+            title="Open high-contrast wall-mounted Kitchen Display System (Tablet View)"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+            <span>Tablet KDS</span>
+          </button>
+
           <a
             href={getCustomerUrl(`/kitchen/${activeKitchen.id}`)}
             target="_blank"
@@ -1105,11 +1200,19 @@ export default function KitchenDashboardPage() {
 
                     <div className="space-y-1.5 pt-1">
                       {order.items.map((item, idx) => (
-                        <div key={idx} className="flex justify-between text-xs">
-                          <span className="font-semibold text-stone-800">
-                            {item.quantity}x {item.name}
-                          </span>
-                          <span className="text-stone-600 font-medium">₹{item.price * item.quantity}</span>
+                        <div key={idx} className="text-xs space-y-0.5">
+                          <div className="flex justify-between">
+                            <span className="font-semibold text-stone-800">
+                              {item.quantity}x {item.name}
+                            </span>
+                            <span className="text-stone-600 font-medium">₹{item.price * item.quantity}</span>
+                          </div>
+                          {item.selectedOptions && item.selectedOptions.length > 0 && (
+                            <div className="text-[10px] text-orange-800 bg-orange-50 px-2 py-0.5 rounded border border-orange-200 font-medium flex items-center gap-1">
+                              <span>⚙️ Choice:</span>
+                              <span className="font-bold">{item.selectedOptions.join(' · ')}</span>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -1187,9 +1290,21 @@ export default function KitchenDashboardPage() {
                         </button>
                       )}
                       {order.status === 'delivered' && (
-                        <span className="text-xs text-emerald-700 font-bold flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Fulfilled
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs text-emerald-700 font-bold flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Fulfilled
+                          </span>
+                          <a
+                            href={`https://wa.me/91${order.customerPhone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Hi ${order.customerName}! Hope you enjoyed your fresh homestyle meal from ${activeKitchen.name}! 🌟 Please take 10 seconds to share your review & rating: https://${CUSTOMER_DOMAIN}/kitchen/${activeKitchen.id}?review=true`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition-colors cursor-pointer"
+                            title="Send WhatsApp Review Request"
+                          >
+                            <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                            <span>Request Review</span>
+                          </a>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -1408,6 +1523,81 @@ export default function KitchenDashboardPage() {
                   </p>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Loyalty Coupons & Reorder Promos */}
+          <div className="bg-white rounded-3xl p-6 sm:p-7 border border-stone-200/90 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-amber-500" />
+                  <h3 className="font-black text-base text-stone-900">WhatsApp Auto-Reorder Loyalty Coupons</h3>
+                </div>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Pre-configured discount codes to incentivize high repeat orders. Share them directly on WhatsApp or social media!
+                </p>
+              </div>
+              <span className="text-[11px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full w-fit">
+                3 Active Loyalty Coupons
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {(activeKitchen.coupons || [
+                { code: 'WELCOME50', flatDiscount: 50, minOrderAmount: 200, label: '₹50 Flat OFF' },
+                { code: 'DESI20', discountPercent: 20, minOrderAmount: 250, label: '20% OFF (up to ₹100)' },
+                { code: 'TASTE30', flatDiscount: 30, minOrderAmount: 150, label: '₹30 Flat OFF' },
+              ]).map((c) => {
+                const label = c.label || (c.discountPercent ? `${c.discountPercent}% OFF` : `₹${c.flatDiscount} Flat OFF`);
+                const minOrder = c.minOrderAmount || 150;
+                const discountDisplay = c.discountPercent ? `${c.discountPercent}% OFF` : `₹${c.flatDiscount} FLAT OFF`;
+                const promoLink = `https://${CUSTOMER_DOMAIN}/kitchen/${activeKitchen.id}?coupon=${c.code}`;
+                const promoWaText = `🎉 Special Discount from *${activeKitchen.name}*!\n\nOrder today and get *${label}* on your order!\n\n👉 Use Code: *${c.code}*\n(Min Order: ₹${minOrder})\n\nOrder fresh homestyle food here: ${promoLink}`;
+
+                return (
+                  <div key={c.code} className="bg-stone-50 rounded-2xl p-4 border border-stone-200/90 space-y-3 flex flex-col justify-between">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-black text-sm text-stone-900 bg-white border border-stone-300 px-2 py-0.5 rounded-lg shadow-2xs">
+                          {c.code}
+                        </span>
+                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                          {discountDisplay}
+                        </span>
+                      </div>
+                      <h4 className="font-bold text-xs text-stone-800">{label}</h4>
+                      <p className="text-[11px] text-stone-500">Applicable on orders above ₹{minOrder}. Valid on all menu items.</p>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2 border-t border-stone-200/60">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(promoLink);
+                          setCopiedCouponCode(c.code);
+                          setTimeout(() => setCopiedCouponCode(null), 2500);
+                        }}
+                        className="flex-1 py-1.5 px-2 bg-white hover:bg-stone-100 text-stone-700 rounded-xl border border-stone-200 text-xs font-bold shadow-2xs flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                      >
+                        {copiedCouponCode === c.code ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-stone-500" />}
+                        <span>{copiedCouponCode === c.code ? 'Copied' : 'Copy Link'}</span>
+                      </button>
+
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(promoWaText)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-2xs flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                        title="Broadcast coupon to WhatsApp contacts"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5 fill-white" />
+                        <span>Share</span>
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -2424,6 +2614,299 @@ export default function KitchenDashboardPage() {
               >
                 Skip
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PWA FULL-SCREEN TABLET KDS (KITCHEN DISPLAY SYSTEM) */}
+      {kdsMode && activeKitchen && (
+        <div className="fixed inset-0 z-50 bg-stone-950 text-white flex flex-col p-4 sm:p-6 overflow-hidden select-none">
+          {/* Top Bar for Wall-Mounted Screens */}
+          <div className="flex items-center justify-between pb-4 border-b border-stone-800 shrink-0">
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 rounded-2xl bg-orange-600 flex items-center justify-center font-black text-lg shadow-md">
+                👨‍🍳
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="font-black text-lg tracking-tight text-white">{activeKitchen.name}</h1>
+                  <span className="text-[10px] font-black uppercase tracking-wider bg-indigo-600 text-white px-2 py-0.5 rounded-md">
+                    Tablet KDS
+                  </span>
+                </div>
+                <div className="text-xs text-stone-400 font-mono">
+                  Live Station Clock: <span className="font-bold text-white">{currentTime}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Station Stats */}
+            <div className="hidden md:flex items-center gap-3">
+              <div className="bg-stone-900 border border-stone-800 px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
+                <span className="font-bold text-stone-300">New Orders:</span>
+                <span className="font-black text-amber-400">{orders.filter(o => o.status === 'placed').length}</span>
+              </div>
+              <div className="bg-stone-900 border border-stone-800 px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse" />
+                <span className="font-bold text-stone-300">Cooking:</span>
+                <span className="font-black text-orange-400">{orders.filter(o => o.status === 'preparing').length}</span>
+              </div>
+              <div className="bg-stone-900 border border-stone-800 px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                <span className="font-bold text-stone-300">Ready/Out:</span>
+                <span className="font-black text-emerald-400">{orders.filter(o => o.status === 'ready' || o.status === 'out_for_delivery').length}</span>
+              </div>
+            </div>
+
+            {/* KDS Control Buttons */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleRushMode}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all border ${
+                  activeKitchen.extraPrepMinutes && activeKitchen.extraPrepMinutes > 0
+                    ? 'bg-amber-500 text-stone-950 border-amber-400 font-black animate-pulse'
+                    : 'bg-stone-900 border-stone-700 text-stone-300 hover:text-white'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5 inline mr-1" />
+                {activeKitchen.extraPrepMinutes && activeKitchen.extraPrepMinutes > 0 ? 'Rush +15m ON' : '+15m Rush'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSoundEnabled(!soundEnabled)}
+                className={`p-2 rounded-xl text-xs font-bold transition-colors border ${
+                  soundEnabled
+                    ? 'bg-emerald-950/80 border-emerald-600 text-emerald-400'
+                    : 'bg-stone-900 border-stone-700 text-stone-400'
+                }`}
+                title={soundEnabled ? 'Kitchen Bell is ACTIVE' : 'Kitchen Bell is MUTED'}
+              >
+                {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setKdsMode(false)}
+                className="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-black transition-colors flex items-center gap-1.5 border border-stone-700"
+              >
+                <Minimize2 className="w-3.5 h-3.5" />
+                <span>Exit KDS</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Kanban Columns */}
+          <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 overflow-hidden">
+            {/* COLUMN 1: NEW / INCOMING */}
+            <div className="flex flex-col bg-stone-900/90 rounded-2xl border border-stone-800 overflow-hidden">
+              <div className="p-3.5 bg-amber-950/60 border-b border-amber-900/50 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
+                  <span className="font-black text-sm uppercase tracking-wide text-amber-300">1. Incoming / New Orders</span>
+                </div>
+                <span className="font-mono text-xs font-black bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">
+                  {orders.filter(o => o.status === 'placed').length}
+                </span>
+              </div>
+
+              <div className="flex-1 p-3 overflow-y-auto space-y-3">
+                {orders.filter(o => o.status === 'placed').length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-stone-600 space-y-1">
+                    <CheckCircle2 className="w-8 h-8 text-stone-700" />
+                    <p className="text-xs font-bold">All clear! No orders waiting.</p>
+                  </div>
+                ) : (
+                  orders.filter(o => o.status === 'placed').map(order => (
+                    <div key={order.id} className="bg-stone-950 rounded-2xl p-4 border-2 border-amber-500/60 shadow-lg space-y-3">
+                      <div className="flex items-center justify-between border-b border-stone-800 pb-2">
+                        <span className="font-mono font-black text-base text-amber-400">#{order.id}</span>
+                        <span className="text-xs font-bold text-stone-400">
+                          {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      </div>
+
+                      <div className="text-xs text-stone-300">
+                        <div className="font-bold text-white">{order.customerName}</div>
+                        <div className="text-stone-400 font-mono text-[11px]">+91 {order.customerPhone}</div>
+                      </div>
+
+                      <div className="space-y-1.5 py-1">
+                        {order.items.map((item, idx) => (
+                          <div key={idx} className="text-xs space-y-0.5">
+                            <div className="flex justify-between font-bold text-white">
+                              <span>{item.quantity}x {item.name}</span>
+                              <span className="text-stone-400">₹{item.price * item.quantity}</span>
+                            </div>
+                            {item.selectedOptions && item.selectedOptions.length > 0 && (
+                              <div className="text-[10px] text-amber-300 bg-amber-950/40 px-2 py-0.5 rounded border border-amber-800/40 font-mono">
+                                ⚙️ {item.selectedOptions.join(' · ')}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="pt-2 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateOrderStatus(order.id, 'preparing')}
+                          className="flex-1 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1.5"
+                        >
+                          <span>Accept & Cook 🍳</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedKotOrder(order)}
+                          className="px-3 py-2.5 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-xl text-xs font-bold"
+                          title="Print KOT"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* COLUMN 2: COOKING IN PROGRESS */}
+            <div className="flex flex-col bg-stone-900/90 rounded-2xl border border-stone-800 overflow-hidden">
+              <div className="p-3.5 bg-orange-950/60 border-b border-orange-900/50 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse" />
+                  <span className="font-black text-sm uppercase tracking-wide text-orange-300">2. In The Kitchen (Cooking)</span>
+                </div>
+                <span className="font-mono text-xs font-black bg-orange-500/20 text-orange-300 px-2 py-0.5 rounded-full">
+                  {orders.filter(o => o.status === 'preparing').length}
+                </span>
+              </div>
+
+              <div className="flex-1 p-3 overflow-y-auto space-y-3">
+                {orders.filter(o => o.status === 'preparing').length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-stone-600 space-y-1">
+                    <ChefHat className="w-8 h-8 text-stone-700" />
+                    <p className="text-xs font-bold">Kitchen is clear.</p>
+                  </div>
+                ) : (
+                  orders.filter(o => o.status === 'preparing').map(order => (
+                    <div key={order.id} className="bg-stone-950 rounded-2xl p-4 border border-orange-500/40 shadow-lg space-y-3">
+                      <div className="flex items-center justify-between border-b border-stone-800 pb-2">
+                        <span className="font-mono font-black text-base text-orange-400">#{order.id}</span>
+                        <span className="text-[11px] font-black text-orange-300 bg-orange-950/80 px-2 py-0.5 rounded-full border border-orange-800">
+                          COOKING 🔥
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5 py-1">
+                        {order.items.map((item, idx) => (
+                          <div key={idx} className="text-xs space-y-0.5">
+                            <div className="flex justify-between font-bold text-white">
+                              <span>{item.quantity}x {item.name}</span>
+                              <span className="text-stone-400">₹{item.price * item.quantity}</span>
+                            </div>
+                            {item.selectedOptions && item.selectedOptions.length > 0 && (
+                              <div className="text-[10px] text-amber-300 bg-amber-950/40 px-2 py-0.5 rounded border border-amber-800/40 font-mono">
+                                ⚙️ {item.selectedOptions.join(' · ')}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="pt-2 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateOrderStatus(order.id, 'ready')}
+                          className="flex-1 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1.5"
+                        >
+                          <span>Mark Ready For Pickup 📦</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedKotOrder(order)}
+                          className="px-3 py-2.5 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-xl text-xs font-bold"
+                          title="Print KOT"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* COLUMN 3: READY & OUT FOR DELIVERY */}
+            <div className="flex flex-col bg-stone-900/90 rounded-2xl border border-stone-800 overflow-hidden">
+              <div className="p-3.5 bg-emerald-950/60 border-b border-emerald-900/50 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                  <span className="font-black text-sm uppercase tracking-wide text-emerald-300">3. Ready / Dispatched</span>
+                </div>
+                <span className="font-mono text-xs font-black bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">
+                  {orders.filter(o => o.status === 'ready' || o.status === 'out_for_delivery').length}
+                </span>
+              </div>
+
+              <div className="flex-1 p-3 overflow-y-auto space-y-3">
+                {orders.filter(o => o.status === 'ready' || o.status === 'out_for_delivery').length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-stone-600 space-y-1">
+                    <Truck className="w-8 h-8 text-stone-700" />
+                    <p className="text-xs font-bold">No orders out for delivery right now.</p>
+                  </div>
+                ) : (
+                  orders.filter(o => o.status === 'ready' || o.status === 'out_for_delivery').map(order => (
+                    <div key={order.id} className="bg-stone-950 rounded-2xl p-4 border border-emerald-500/40 shadow-lg space-y-3">
+                      <div className="flex items-center justify-between border-b border-stone-800 pb-2">
+                        <span className="font-mono font-black text-base text-emerald-400">#{order.id}</span>
+                        <span className="text-[10px] font-black uppercase text-sky-300 bg-sky-950/80 px-2 py-0.5 rounded-full border border-sky-800">
+                          {order.status.replace(/_/g, ' ')}
+                        </span>
+                      </div>
+
+                      <div className="text-xs text-stone-300">
+                        <div className="font-bold text-white">{order.customerName} (+91 {order.customerPhone})</div>
+                        <div className="text-stone-400 line-clamp-1">{order.deliveryAddress}</div>
+                      </div>
+
+                      <div className="pt-2 flex flex-col gap-2">
+                        {order.status === 'ready' && (
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateOrderStatus(order.id, 'out_for_delivery')}
+                              className="flex-1 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-black uppercase tracking-wider"
+                            >
+                              Dispatch Out 🛵
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRiderOrder(order)}
+                              className="px-3 py-2 bg-stone-800 hover:bg-stone-700 text-sky-400 rounded-xl text-xs font-bold"
+                              title="Rider Task"
+                            >
+                              <Truck className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                        {order.status === 'out_for_delivery' && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateOrderStatus(order.id, 'delivered')}
+                            className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-md"
+                          >
+                            Mark Delivered & Complete ✓
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         </div>
