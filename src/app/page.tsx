@@ -32,6 +32,7 @@ import {
   getGoogleMapsPinUrl,
   getGoogleMapsDirectionsUrl
 } from '@/lib/location';
+import { getPartnerUrl } from '@/lib/domains';
 
 export default function HomePage() {
   const [kitchens, setKitchens] = useState<Kitchen[]>([]);
@@ -451,14 +452,14 @@ export default function HomePage() {
             </p>
           </div>
 
-          <Link
-            href="/partner/onboard"
+          <a
+            href={getPartnerUrl('/partner/onboard')}
             className="hidden sm:inline-flex items-center gap-2 text-xs font-bold text-orange-700 hover:text-orange-800 bg-orange-50 px-3.5 py-2 rounded-xl border border-orange-200 hover:bg-orange-100 transition-colors"
           >
             <ChefHat className="w-4 h-4 text-orange-600" />
             <span>Own a Kitchen? ₹501 Setup + ₹201/mo</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          </a>
         </div>
 
         {/* Loading State */}
@@ -724,19 +725,19 @@ export default function HomePage() {
             </p>
 
             <div className="pt-4 flex flex-wrap items-center gap-4">
-              <Link
-                href="/partner/onboard"
+              <a
+                href={getPartnerUrl('/partner/onboard')}
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black text-xs shadow-lg transition-all hover:scale-102"
               >
                 <span>Onboard Your Kitchen (₹501 Setup)</span>
                 <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/partner/login"
+              </a>
+              <a
+                href={getPartnerUrl('/partner/login')}
                 className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold text-xs border border-stone-700"
               >
                 <span>Existing Kitchen Login</span>
-              </Link>
+              </a>
             </div>
           </div>
         </section>

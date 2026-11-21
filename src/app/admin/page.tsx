@@ -38,6 +38,7 @@ import {
   AIAgentAuditLog,
   PlatformStats
 } from '@/types';
+import { getCustomerUrl } from '@/lib/domains';
 
 export default function AdminConsolePage() {
   const router = useRouter();
@@ -959,14 +960,15 @@ export default function AdminConsolePage() {
                       </div>
                     )}
 
-                    <Link
-                      href={`/kitchen/${kitchen.id}`}
+                    <a
+                      href={getCustomerUrl(`/kitchen/${kitchen.id}`)}
                       target="_blank"
+                      rel="noopener noreferrer"
                       className="p-2 text-slate-400 hover:text-slate-700 rounded-lg border border-slate-200 hover:bg-slate-50"
                       title="View Customer Storefront"
                     >
                       <ExternalLink className="w-4 h-4" />
-                    </Link>
+                    </a>
                   </div>
                 </div>
 
@@ -1272,13 +1274,14 @@ export default function AdminConsolePage() {
                     <div className="text-[10px] text-emerald-700 font-bold">{order.paymentMethod}</div>
                   </div>
 
-                  <Link
-                    href={`/orders/${order.id}`}
+                  <a
+                    href={getCustomerUrl(`/orders/${order.id}`)}
                     target="_blank"
+                    rel="noopener noreferrer"
                     className="p-2 text-slate-400 hover:text-slate-700 rounded-lg border border-slate-200 hover:bg-slate-50"
                   >
                     <ExternalLink className="w-4 h-4" />
-                  </Link>
+                  </a>
                 </div>
               </div>
             ))}

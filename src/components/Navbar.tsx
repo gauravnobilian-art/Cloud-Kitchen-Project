@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import InstallAppModal from './InstallAppModal';
+import { getPartnerUrl } from '@/lib/domains';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -21,11 +22,12 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [installModalOpen, setInstallModalOpen] = useState(false);
 
-  // If we are inside /admin or /partner dashboard, we don't show the customer navbar
+  // If we are inside /admin, /partner dashboard, or /rasoi portal, we don't show the customer navbar
   const isAdminRoute = pathname?.startsWith('/admin');
   const isPartnerDashboard = pathname?.startsWith('/partner/dashboard');
+  const isRasoiPortal = pathname?.startsWith('/rasoi');
 
-  if (isAdminRoute || isPartnerDashboard) {
+  if (isAdminRoute || isPartnerDashboard || isRasoiPortal) {
     return null; // Admin and Kitchen Partners have their own specialized management dashboards!
   }
 
@@ -95,13 +97,13 @@ export default function Navbar() {
               </Link>
 
               {/* Discrete Partner link */}
-              <Link
-                href="/partner/onboard"
+              <a
+                href={getPartnerUrl('/partner/onboard')}
                 className="flex items-center gap-1.5 ml-2 px-3.5 py-2 rounded-xl text-xs font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 transition-colors"
               >
                 <ChefHat className="w-3.5 h-3.5 text-orange-600" />
                 <span>Partner With Us</span>
-              </Link>
+              </a>
 
               {/* Install PWA / Desktop App Button */}
               <button
@@ -176,8 +178,8 @@ export default function Navbar() {
             >
               Satvik & Jain Meals
             </Link>
-            <Link
-              href="/partner/onboard"
+            <a
+              href={getPartnerUrl('/partner/onboard')}
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center justify-between px-3 py-2.5 rounded-xl text-orange-700 bg-orange-50 hover:bg-orange-100"
             >
@@ -187,7 +189,7 @@ export default function Navbar() {
               <span className="text-[10px] font-extrabold bg-orange-200 text-orange-900 px-1.5 py-0.5 rounded">
                 ₹501 Setup
               </span>
-            </Link>
+            </a>
             <button
               onClick={() => {
                 setMobileMenuOpen(false);
