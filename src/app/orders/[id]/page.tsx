@@ -20,24 +20,31 @@ import {
   Copy,
   Check
 } from 'lucide-react';
-import { Order, OrderStatus } from '@/types';
+import { Order, OrderStatus, Kitchen } from '@/types';
+import GstInvoiceModal from '@/components/GstInvoiceModal';
 
 export default function OrderTrackingPage() {
   const params = useParams();
   const orderId = params.id as string;
 
   const [order, setOrder] = useState<Order | null>(null);
+  const [kitchen, setKitchen] = useState<Kitchen | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [gstModalOpen, setGstModalOpen] = useState(false);
 
   const fetchOrder = () => {
     fetch('/api/orders')
       .then(res => res.json())
-      .then(data => {
+      .then(async (data) => {
         if (data.success && data.data) {
           const matched = data.data.find((o: Order) => o.id === orderId);
           setOrder(matched || null);
+          if (matched) {
+            const kRes = await fetch(`/api/kitchens/${matched.kitchenId}`).then(r => r.json());
+            if (kRes.success && kRes.data) setKitchen(kRes.data);
+          }
         }
       })
       .catch(err => console.error(err))
@@ -259,6 +266,27 @@ export default function OrderTrackingPage() {
           <p className="pl-6 font-medium text-slate-700">{order.customerName} ({order.customerPhone})</p>
           <p className="pl-6 text-slate-500">{order.deliveryAddress}</p>
         </div>
+
+        {/* Live Rider Radar & GST Tax Invoice Actions */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+          <Link
+            href={`/track/${order.id}`}
+            className="py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black shadow-md flex items-center justify-center gap-2 transition-all"
+          >
+            <Truck className="w-4 h-4" />
+            <span>Live Rider GPS Radar</span>
+          </Link>
+
+          {kitchen && (
+            <button
+              type="button"
+              onClick={() => setGstModalOpen(true)}
+              className="py-2.5 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold border border-stone-300 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <span>📄 B2B GST Tax Invoice</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Help & Telegram Notification Link */}
@@ -274,6 +302,15 @@ export default function OrderTrackingPage() {
           Order updates are sent directly to the cloud kitchen partner and platform admin.
         </p>
       </div>
+
+      {kitchen && (
+        <GstInvoiceModal
+          isOpen={gstModalOpen}
+          onClose={() => setGstModalOpen(false)}
+          order={order}
+          kitchen={kitchen}
+        />
+      )}
     </div>
   );
 }

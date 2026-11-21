@@ -1,4 +1,14 @@
-import { Kitchen, MenuItem, Order, SubscriptionRecord, TelegramConfig, AIAgentAuditLog } from '@/types';
+import {
+  Kitchen,
+  MenuItem,
+  Order,
+  SubscriptionRecord,
+  TelegramConfig,
+  AIAgentAuditLog,
+  TiffinPlan,
+  TiffinSubscription,
+  RawMaterialItem
+} from '@/types';
 import { computeKitchenRanking } from './ranking';
 
 export const INITIAL_TELEGRAM_CONFIG: TelegramConfig = {
@@ -709,5 +719,138 @@ export const INITIAL_AI_LOGS: AIAgentAuditLog[] = [
     action: 'Hygiene & License Audit',
     details: '100% of active kitchens hold valid FSSAI registrations. Zero violations detected.',
     status: 'success'
+  }
+];
+
+// Seed Tiffin Subscription Plans (Office, Student & Monthly Ghar Ka Khana)
+export const INITIAL_TIFFIN_PLANS: TiffinPlan[] = [
+  {
+    id: 'tif-101',
+    kitchenId: 'kitch-101',
+    name: '7-Day Office Lunch Pass (Mon-Sun)',
+    description: 'Hot homestyle thali delivered daily by 1:00 PM to your office desk. 4 soft tawa phulkas with desi ghee, dal, seasonal sabzi, rice & salad.',
+    durationDays: 7,
+    mealType: 'Lunch',
+    price: 1199,
+    savings: 200,
+    includesSunday: true,
+    sampleMenu: ['Dal Makhani + Aloo Gobhi', 'Paneer Bhurji + Yellow Dal', 'Rajma Masala + Jeera Aloo', 'Chole + Palak Paneer']
+  },
+  {
+    id: 'tif-102',
+    kitchenId: 'kitch-101',
+    name: '30-Day Monthly Ghar Ka Khana Pass',
+    description: 'Complete month of nutritious, clean homestyle meals. Flexible skip/pause days via WhatsApp before 10 AM. 100% menu rotation.',
+    durationDays: 30,
+    mealType: 'Both Lunch & Dinner',
+    price: 7999,
+    savings: 1500,
+    includesSunday: true,
+    sampleMenu: ['Rotating North Indian heirloom curries, slow-simmered dals, fresh seasonal greens, hot phulkas']
+  },
+  {
+    id: 'tif-103',
+    kitchenId: 'kitch-106',
+    name: '7-Day Bhojpur Thali & Litti Tiffin Pass',
+    description: 'Authentic Chhapra daily lunch pass: Sattu Parathas, Chana Dal Tadka, Seasonal Bhujia, and weekly Woodfire Litti Chokha.',
+    durationDays: 7,
+    mealType: 'Lunch',
+    price: 999,
+    savings: 250,
+    includesSunday: true,
+    sampleMenu: ['Desi Ghee Sattu Parathas + Baingan Chokha', 'Chana Dal + Aloo Parwal Bhujia', 'Coal-Roasted Litti Chokha + Kheer']
+  }
+];
+
+export const INITIAL_TIFFIN_SUBSCRIPTIONS: TiffinSubscription[] = [
+  {
+    id: 'TSUB-101',
+    kitchenId: 'kitch-101',
+    customerName: 'Gaurav Kumar',
+    customerPhone: '9811234567',
+    deliveryAddress: 'Tower B, Express Greens, Mayur Vihar, New Delhi',
+    planId: 'tif-101',
+    planName: '7-Day Office Lunch Pass (Mon-Sun)',
+    startDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    endDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
+    daysRemaining: 5,
+    status: 'active'
+  },
+  {
+    id: 'TSUB-102',
+    kitchenId: 'kitch-106',
+    customerName: 'Ritesh Pandey',
+    customerPhone: '9431298765',
+    deliveryAddress: 'Near Dahiyawan Chowk, Chhapra, Bihar',
+    planId: 'tif-103',
+    planName: '7-Day Bhojpur Thali & Litti Tiffin Pass',
+    startDate: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+    endDate: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString(),
+    daysRemaining: 6,
+    status: 'active'
+  }
+];
+
+// Seed Kitchen Raw Material Inventory
+export const INITIAL_INVENTORY: RawMaterialItem[] = [
+  {
+    id: 'raw-1',
+    kitchenId: 'kitch-101',
+    name: 'MP Sharbati Wheat Flour (Atta)',
+    category: 'Grains & Atta',
+    currentStock: 14.5,
+    unit: 'kg',
+    minThreshold: 5.0,
+    thaliCapacityEstimate: 29, // ~2 phulkas per 100g
+    lastRestockedDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    vendorPhone: '9811234567'
+  },
+  {
+    id: 'raw-2',
+    kitchenId: 'kitch-101',
+    name: 'Pure Cow Desi Ghee (Bilona Churned)',
+    category: 'Dairy & Ghee',
+    currentStock: 3.2,
+    unit: 'L',
+    minThreshold: 1.5,
+    thaliCapacityEstimate: 45,
+    lastRestockedDate: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    vendorPhone: '9811234567'
+  },
+  {
+    id: 'raw-3',
+    kitchenId: 'kitch-101',
+    name: 'Fresh Dairy Malai Paneer',
+    category: 'Dairy & Ghee',
+    currentStock: 2.8,
+    unit: 'kg',
+    minThreshold: 2.0,
+    thaliCapacityEstimate: 14,
+    lastRestockedDate: new Date().toISOString().slice(0, 10),
+    vendorPhone: '9811234567'
+  },
+  {
+    id: 'raw-4',
+    kitchenId: 'kitch-101',
+    name: 'Organic Urad Dal & Rajma Beans',
+    category: 'Grains & Atta',
+    currentStock: 8.0,
+    unit: 'kg',
+    minThreshold: 3.0,
+    thaliCapacityEstimate: 32,
+    lastRestockedDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    vendorPhone: '9811234567'
+  },
+  {
+    id: 'raw-5',
+    kitchenId: 'kitch-101',
+    name: 'Eco 5-Compartment Meal Trays with Lids',
+    category: 'Packaging & Boxes',
+    currentStock: 18,
+    unit: 'boxes',
+    minThreshold: 25, // LOW STOCK!
+    thaliCapacityEstimate: 18,
+    lastRestockedDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    vendorPhone: '9811234567'
   }
 ];

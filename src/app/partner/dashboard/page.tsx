@@ -52,7 +52,9 @@ import {
   Maximize2,
   Minimize2
 } from 'lucide-react';
-import { Kitchen, MenuItem, Order, OrderStatus } from '@/types';
+import { Kitchen, MenuItem, Order, OrderStatus, RawMaterialItem, TiffinSubscription } from '@/types';
+import { INITIAL_INVENTORY, INITIAL_TIFFIN_SUBSCRIPTIONS } from '@/lib/seed';
+import GstInvoiceModal from '@/components/GstInvoiceModal';
 import { getGoogleMapsPinUrl, getFreeOpenStreetMapEmbedUrl } from '@/lib/location';
 import { getCustomerUrl, CUSTOMER_DOMAIN } from '@/lib/domains';
 
@@ -104,6 +106,91 @@ export default function KitchenDashboardPage() {
   // Customer CRM & WhatsApp Broadcast State
   const [broadcastSpecial, setBroadcastSpecial] = useState('🔥 Today\'s Fresh Special: Authentic Homestyle Thali at ₹199! Freshly cooked, delivered hot to your doorstep. Reply to order!');
   const [broadcastSuccess, setBroadcastSuccess] = useState(false);
+
+  // AI Voice Announcements (Hindi / Hinglish Web Speech API)
+  const [voiceAlertsEnabled, setVoiceAlertsEnabled] = useState(true);
+  const [voiceLanguage, setVoiceLanguage] = useState<'hi-IN' | 'en-IN'>('hi-IN');
+  const announcedOrderIdsRef = React.useRef<Set<string>>(new Set());
+
+  // B2B GST Tax Invoice State
+  const [gstInvoiceOrder, setGstInvoiceOrder] = useState<Order | null>(null);
+
+  // Raw Material Inventory State
+  const [inventory, setInventory] = useState<RawMaterialItem[]>(INITIAL_INVENTORY);
+
+  // Tiffin Subscriptions State
+  const [tiffinSubscribers, setTiffinSubscribers] = useState<TiffinSubscription[]>(INITIAL_TIFFIN_SUBSCRIPTIONS);
+
+  const speakVoiceAnnouncement = (text: string, lang: string = 'hi-IN') => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      utterance.rate = 0.92;
+      utterance.pitch = 1.0;
+      window.speechSynthesis.speak(utterance);
+    } catch (err) {
+      console.warn('SpeechSynthesis error:', err);
+    }
+  };
+
+  const announceOrderVoice = (ord: Order) => {
+    if (!voiceAlertsEnabled) return;
+    const itemsSummary = ord.items.map(i => `${i.quantity} ${i.name}`).join(', ');
+    if (voiceLanguage === 'hi-IN') {
+      speakVoiceAnnouncement(`नया आर्डर आया है! आर्डर नंबर ${ord.id.slice(-4)}, ${itemsSummary}. कुल बिल ${ord.grandTotal} रुपये.`, 'hi-IN');
+    } else {
+      speakVoiceAnnouncement(`New kitchen order received! Order number ${ord.id.slice(-4)}, ${itemsSummary}. Total amount ${ord.grandTotal} rupees.`, 'en-IN');
+    }
+  };
+
+  const handleUpdateStock = (id: string, delta: number) => {
+    setInventory(prev => prev.map(item => {
+      if (item.id === id) {
+        const updated = Math.max(0, Math.round((item.currentStock + delta) * 10) / 10);
+        return { ...item, currentStock: updated };
+      }
+      return item;
+    }));
+  };
+
+  const handleToggleTiffinStatus = (subId: string) => {
+    setTiffinSubscribers(prev => prev.map(s => {
+      if (s.id === subId) {
+        const nextStatus = s.status === 'active' ? 'paused' : 'active';
+        return { ...s, status: nextStatus };
+      }
+      return s;
+    }));
+  };
+
+  const handleDispatchTiffinMeal = (subId: string) => {
+    setTiffinSubscribers(prev => prev.map(s => {
+      const current = s.remainingMeals ?? s.daysRemaining ?? 0;
+      if (s.id === subId && current > 0) {
+        const remaining = current - 1;
+        return {
+          ...s,
+          daysRemaining: remaining,
+          remainingMeals: remaining,
+          status: remaining === 0 ? 'completed' : s.status,
+        };
+      }
+      return s;
+    }));
+  };
+
+  const generateMandiReorderWhatsApp = () => {
+    const lowItems = inventory.filter(i => i.currentStock <= (i.minStockThreshold ?? i.minThreshold));
+    const itemsToList = lowItems.length > 0 ? lowItems : inventory;
+    const lines = itemsToList.map(i => {
+      const minVal = i.minStockThreshold ?? i.minThreshold;
+      return `• ${i.name}: Current ${i.currentStock} ${i.unit} (Need +${minVal * 2} ${i.unit})`;
+    });
+    const msg = `🛒 *KITCHEN MANDI / RATION WHOLESALE REORDER*\n*Kitchen:* ${activeKitchen?.name || 'The Cloud Kitchen'}\n*Date:* ${new Date().toLocaleDateString('en-IN')}\n\nPlease deliver the following fresh raw ingredients at wholesale price:\n\n${lines.join('\n')}\n\nDeliver to: ${activeKitchen?.address || 'Kitchen premises'}\nThank you!`;
+    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  };
 
   // Derive unique customer CRM profiles
   const customerProfiles = React.useMemo(() => {
@@ -229,7 +316,21 @@ export default function KitchenDashboardPage() {
         fetch(`/api/menu?kitchenId=${activeKitchenId}`).then(r => r.json()),
       ]);
 
-      if (ordersRes.success) setOrders(ordersRes.data);
+      if (ordersRes.success && Array.isArray(ordersRes.data)) {
+        const fetchedOrders: Order[] = ordersRes.data;
+        if (announcedOrderIdsRef.current.size > 0) {
+          const unannounced = fetchedOrders.filter(o => o.status === 'placed' && !announcedOrderIdsRef.current.has(o.id));
+          if (unannounced.length > 0 && voiceAlertsEnabled) {
+            unannounced.forEach(o => {
+              announcedOrderIdsRef.current.add(o.id);
+              announceOrderVoice(o);
+            });
+          }
+        } else {
+          fetchedOrders.forEach(o => announcedOrderIdsRef.current.add(o.id));
+        }
+        setOrders(fetchedOrders);
+      }
       if (menuRes.success) setMenuItems(menuRes.data);
     } catch (err) {
       console.error(err);
@@ -488,6 +589,36 @@ export default function KitchenDashboardPage() {
   // Update order status with automatic WhatsApp dispatch modal
   const handleUpdateOrderStatus = async (orderId: string, status: OrderStatus) => {
     const targetOrder = orders.find(o => o.id === orderId);
+
+    // Auto-deplete raw materials when kitchen begins preparing
+    if (status === 'preparing' && targetOrder) {
+      setInventory(prev => prev.map(raw => {
+        let deduction = 0;
+        targetOrder.items.forEach(item => {
+          const lowerName = item.name.toLowerCase();
+          if (raw.id === 'raw-1' && (lowerName.includes('roti') || lowerName.includes('paratha') || lowerName.includes('naan') || lowerName.includes('thali') || lowerName.includes('kulcha'))) {
+            deduction += (0.15 * item.quantity); // 150g atta per bread/thali portion
+          } else if (raw.id === 'raw-2' && (lowerName.includes('paneer') || lowerName.includes('dal') || lowerName.includes('thali') || lowerName.includes('halwa'))) {
+            deduction += (0.02 * item.quantity); // 20g pure desi ghee
+          } else if (raw.id === 'raw-3' && lowerName.includes('paneer')) {
+            deduction += (0.2 * item.quantity); // 200g malai paneer
+          } else if (raw.id === 'raw-4') {
+            deduction += (1 * item.quantity); // 1 meal box per combo/thali
+          } else if (raw.id === 'raw-5' && (lowerName.includes('biryani') || lowerName.includes('rice') || lowerName.includes('pulao') || lowerName.includes('thali'))) {
+            deduction += (0.15 * item.quantity); // 150g basmati rice
+          }
+        });
+        if (deduction > 0) {
+          return {
+            ...raw,
+            currentStock: Math.max(0, Math.round((raw.currentStock - deduction) * 10) / 10),
+            lastUpdated: new Date().toISOString()
+          };
+        }
+        return raw;
+      }));
+    }
+
     await fetch('/api/orders', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -506,8 +637,9 @@ export default function KitchenDashboardPage() {
     if (!activeKitchen) return '';
     const cleanCustomerPhone = order.customerPhone.replace(/\D/g, '').slice(-10);
     const navUrl = `https://www.google.com/maps/dir/?api=1&origin=${activeKitchen.latitude || ''},${activeKitchen.longitude || ''}&destination=${encodeURIComponent(order.deliveryAddress)}`;
+    const riderRadarUrl = `${getCustomerUrl()}/track/${order.id}?mode=rider`;
 
-    return `🛵 *DELIVERY PICKUP & DROP TASK - Order #${order.id}*\n\n🏪 *PICKUP FROM (Kitchen):*\n*${activeKitchen.name}*\n📍 Address: ${activeKitchen.address}\n📞 Kitchen Phone: +91 ${activeKitchen.phone}\n\n👤 *DELIVER TO (Customer):*\n*${order.customerName}*\n📍 Drop Address: ${order.deliveryAddress}\n📞 Customer Phone: +91 ${cleanCustomerPhone}\n\n💰 *COLLECT BILL AMOUNT:*\n₹${order.grandTotal} (${order.paymentMethod})\n\n🗺️ *Turn-by-Turn GPS Navigation:*\n${navUrl}\n\nPlease handle packaging carefully and deliver hot!`;
+    return `🛵 *DELIVERY PICKUP & DROP TASK - Order #${order.id}*\n\n🏪 *PICKUP FROM (Kitchen):*\n*${activeKitchen.name}*\n📍 Address: ${activeKitchen.address}\n📞 Kitchen Phone: +91 ${activeKitchen.phone}\n\n👤 *DELIVER TO (Customer):*\n*${order.customerName}*\n📍 Drop Address: ${order.deliveryAddress}\n📞 Customer Phone: +91 ${cleanCustomerPhone}\n\n💰 *COLLECT BILL AMOUNT:*\n₹${order.grandTotal} (${order.paymentMethod})\n\n🗺️ *Turn-by-Turn GPS Navigation:*\n${navUrl}\n\n📡 *Rider Live GPS Broadcast Console:*\n${riderRadarUrl}\n\nPlease tap the Live GPS link on your phone while driving so the customer and kitchen can see your live radar on the map!`;
   };
 
   // --- DAILY Z-REPORT & SHIFT CLOSING METRICS ---
@@ -882,6 +1014,44 @@ export default function KitchenDashboardPage() {
             </button>
           </div>
 
+          {/* AI Voice Announcements (Hindi / Hinglish Native Web Speech) */}
+          <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-2xl border border-stone-200">
+            <button
+              type="button"
+              onClick={() => setVoiceAlertsEnabled(!voiceAlertsEnabled)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                voiceAlertsEnabled
+                  ? 'bg-amber-600 text-white shadow-xs'
+                  : 'bg-stone-200 text-stone-600 hover:bg-stone-300'
+              }`}
+              title={voiceAlertsEnabled ? 'AI Voice Alerts ACTIVE' : 'AI Voice Alerts MUTED'}
+            >
+              <span>🗣️ {voiceAlertsEnabled ? (voiceLanguage === 'hi-IN' ? 'Voice हिंदी' : 'Voice EN') : 'Voice Off'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setVoiceLanguage(prev => prev === 'hi-IN' ? 'en-IN' : 'hi-IN')}
+              className="px-2 py-1.5 rounded-xl text-[11px] font-bold text-stone-600 hover:text-stone-900 hover:bg-stone-200 transition-colors cursor-pointer"
+              title="Switch Voice Language (Hindi / English)"
+            >
+              {voiceLanguage === 'hi-IN' ? 'HI' : 'EN'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (voiceLanguage === 'hi-IN') {
+                  speakVoiceAnnouncement('नया आर्डर आया है! आर्डर नंबर 1042, 2 पनीर बटर मसाला, 4 तंदूरी रोटी. कुल बिल 450 रुपये.', 'hi-IN');
+                } else {
+                  speakVoiceAnnouncement('New kitchen order received! Order number 1042, 2 Paneer Butter Masala, 4 Tandoori Roti. Total amount 450 rupees.', 'en-IN');
+                }
+              }}
+              className="px-2 py-1.5 rounded-xl text-[11px] font-bold text-stone-600 hover:text-stone-900 hover:bg-stone-200 transition-colors cursor-pointer"
+              title="Test Kitchen AI Voice Alert"
+            >
+              📢 Voice Test
+            </button>
+          </div>
+
           <button
             onClick={toggleStoreStatus}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs ${
@@ -1238,6 +1408,16 @@ export default function KitchenDashboardPage() {
 
                       <button
                         type="button"
+                        onClick={() => setGstInvoiceOrder(order)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-bold transition-colors cursor-pointer"
+                        title="Generate B2B GST Tax Invoice (Rule 46)"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5 text-purple-600" />
+                        <span>GST Invoice</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => setRiderOrder(order)}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold transition-colors cursor-pointer"
                         title="Dispatch Task to Delivery Boy / Porter / Dunzo"
@@ -1387,6 +1567,95 @@ export default function KitchenDashboardPage() {
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* KITCHEN RAW MATERIAL INVENTORY & AUTO-DEPLETION */}
+          <div className="bg-white rounded-3xl p-6 border border-stone-200/90 shadow-xs space-y-4 mt-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-100 pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xl">🥫</span>
+                  <h3 className="font-black text-base text-stone-900">
+                    Kitchen Raw Material Inventory &amp; Auto-Depletion
+                  </h3>
+                </div>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Real-time stock tracking for Atta, Desi Ghee, Malai Paneer, Meal Boxes &amp; Basmati Rice. Automatically depletes when orders are accepted!
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <a
+                  href={generateMandiReorderWhatsApp()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+                  title="Send wholesale order list to local Mandi or Ration Supplier"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 fill-white" />
+                  <span>Wholesale Mandi Reorder (WhatsApp)</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {inventory.map(item => {
+                const minVal = item.minStockThreshold ?? item.minThreshold;
+                const isLow = item.currentStock <= minVal;
+                return (
+                  <div
+                    key={item.id}
+                    className={`p-3.5 rounded-2xl border transition-all ${
+                      isLow
+                        ? 'bg-rose-50/70 border-rose-300 shadow-xs'
+                        : 'bg-stone-50/70 border-stone-200 hover:border-stone-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-white border border-stone-200 text-stone-600">
+                        {item.unit}
+                      </span>
+                      {isLow ? (
+                        <span className="text-[10px] font-black uppercase text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md animate-pulse">
+                          Low Stock ⚠️
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">
+                          In Stock ✓
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="font-black text-sm text-stone-900 leading-tight mb-1">{item.name}</div>
+                    <div className="text-xs text-stone-500 font-mono mb-3">
+                      Min Alert: {minVal} {item.unit}
+                    </div>
+
+                    <div className="flex items-center justify-between bg-white rounded-xl border border-stone-200 p-1 shadow-2xs">
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateStock(item.id, -1)}
+                        className="w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-black text-sm flex items-center justify-center transition-colors cursor-pointer"
+                        title="Decrease by 1"
+                      >
+                        -
+                      </button>
+                      <span className="font-black text-sm font-mono text-stone-900">
+                        {item.currentStock}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateStock(item.id, 1)}
+                        className="w-7 h-7 rounded-lg bg-orange-100 hover:bg-orange-200 text-orange-900 font-black text-sm flex items-center justify-center transition-colors cursor-pointer"
+                        title="Add 1"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
@@ -1713,6 +1982,106 @@ export default function KitchenDashboardPage() {
               </div>
             </div>
           )}
+
+          {/* ACTIVE TIFFIN PASSES & MEAL SUBSCRIBERS CRM */}
+          <div className="bg-white rounded-3xl p-6 border border-stone-200/90 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-100 pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xl">🍱</span>
+                  <h3 className="font-black text-base text-stone-900">
+                    Weekly &amp; Monthly Tiffin Subscribers CRM
+                  </h3>
+                </div>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Manage prepaid meal passes (7-Day Office Lunch &amp; 30-Day Ghar Ka Khana). Track days remaining and send daily menu WhatsApp check-ins.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1 bg-amber-100 text-amber-900 rounded-xl text-xs font-black">
+                  {tiffinSubscribers.filter(s => s.status === 'active').length} Active Passes
+                </span>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-stone-50 border-b border-stone-200 text-stone-500 font-bold uppercase tracking-wider text-[10px]">
+                  <tr>
+                    <th className="px-4 py-3">Subscriber</th>
+                    <th className="px-4 py-3">Phone</th>
+                    <th className="px-4 py-3">Pass Tier</th>
+                    <th className="px-4 py-3">Delivery Slot</th>
+                    <th className="px-4 py-3">Remaining Meals</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100 text-stone-700">
+                  {tiffinSubscribers.map(sub => (
+                    <tr key={sub.id} className="hover:bg-stone-50/80 transition-colors">
+                      <td className="px-4 py-3.5 font-bold text-stone-900">
+                        {sub.customerName}
+                        <div className="text-[10px] text-stone-400 font-normal line-clamp-1">{sub.deliveryAddress}</div>
+                      </td>
+                      <td className="px-4 py-3.5 font-mono text-stone-600">+91 {sub.customerPhone}</td>
+                      <td className="px-4 py-3.5 font-bold text-orange-800">{sub.planName}</td>
+                      <td className="px-4 py-3.5 font-medium text-stone-600">{sub.deliveryTimeSlot || 'Lunch (1:00 PM)'}</td>
+                      <td className="px-4 py-3.5">
+                        <span className="font-black text-stone-900">{sub.remainingMeals ?? sub.daysRemaining}</span>
+                        <span className="text-stone-400"> / {sub.totalMeals ?? sub.daysRemaining} meals</span>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
+                            sub.status === 'active'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : sub.status === 'paused'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-stone-100 text-stone-600'
+                          }`}
+                        >
+                          {sub.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-right space-x-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleDispatchTiffinMeal(sub.id)}
+                          disabled={(sub.remainingMeals ?? sub.daysRemaining) <= 0 || sub.status !== 'active'}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-40 text-white font-bold text-xs transition-colors cursor-pointer"
+                          title="Deduct 1 delivered meal"
+                        >
+                          <span>Dispatch Meal</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleToggleTiffinStatus(sub.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition-colors cursor-pointer"
+                          title="Pause or Resume pass"
+                        >
+                          <span>{sub.status === 'active' ? 'Pause' : 'Resume'}</span>
+                        </button>
+
+                        <a
+                          href={`https://wa.me/91${sub.customerPhone}?text=${encodeURIComponent(`Hi ${sub.customerName}! Here is today's fresh thali menu from ${activeKitchen.name}.\n\nYou have ${sub.remainingMeals ?? sub.daysRemaining} meals remaining on your ${sub.planName}.\nReply 'SKIP' if you are traveling today and we will extend your pass validity!`)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-200 transition-colors"
+                          title="WhatsApp Menu / Skip check-in"
+                        >
+                          <MessageCircle className="w-3 h-3 fill-emerald-600 text-emerald-50" />
+                          <span>WhatsApp</span>
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
 
@@ -2535,6 +2904,25 @@ export default function KitchenDashboardPage() {
               </div>
             </div>
 
+            {/* Hyperlocal Live Rider Radar Broadcast Link */}
+            <div className="bg-sky-100/70 border border-sky-300 rounded-2xl p-3 flex items-center justify-between">
+              <div>
+                <div className="text-xs font-bold text-sky-950 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                  <span>Rider Live GPS Radar Console</span>
+                </div>
+                <div className="text-[10px] text-sky-700">Rider taps this to broadcast live phone GPS on map</div>
+              </div>
+              <a
+                href={`${getCustomerUrl()}/track/${riderOrder.id}?mode=rider`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-black shadow-xs transition-colors shrink-0"
+              >
+                Open Radar
+              </a>
+            </div>
+
             <div className="flex flex-col sm:flex-row gap-2 pt-2">
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(generateRiderDispatchText(riderOrder))}`}
@@ -2686,6 +3074,19 @@ export default function KitchenDashboardPage() {
                 title={soundEnabled ? 'Kitchen Bell is ACTIVE' : 'Kitchen Bell is MUTED'}
               >
                 {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setVoiceAlertsEnabled(!voiceAlertsEnabled)}
+                className={`px-2.5 py-2 rounded-xl text-xs font-bold transition-colors border ${
+                  voiceAlertsEnabled
+                    ? 'bg-amber-950/80 border-amber-600 text-amber-300'
+                    : 'bg-stone-900 border-stone-700 text-stone-500'
+                }`}
+                title={voiceAlertsEnabled ? 'AI Voice Alerts ACTIVE' : 'AI Voice Alerts MUTED'}
+              >
+                🗣️ {voiceAlertsEnabled ? (voiceLanguage === 'hi-IN' ? 'HI Voice' : 'EN Voice') : 'Off'}
               </button>
 
               <button
@@ -2910,6 +3311,15 @@ export default function KitchenDashboardPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* B2B GST TAX INVOICE MODAL */}
+      {gstInvoiceOrder && (
+        <GstInvoiceModal
+          order={gstInvoiceOrder}
+          kitchen={activeKitchen || undefined}
+          onClose={() => setGstInvoiceOrder(null)}
+        />
       )}
     </div>
   );

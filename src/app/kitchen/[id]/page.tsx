@@ -505,6 +505,106 @@ export default function KitchenStorefrontPage() {
             })}
           </div>
         </div>
+
+        {/* Weekly & Monthly Tiffin Passes Section */}
+        <div className="bg-gradient-to-br from-[#faf6f0] to-[#f5ede3] rounded-3xl p-6 sm:p-8 border border-stone-200/90 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200/60 pb-4">
+            <div className="space-y-1">
+              <span className="text-[10px] font-black uppercase tracking-wider text-orange-700 bg-orange-100/80 px-2.5 py-0.5 rounded-full border border-orange-300">
+                DAILY GHAR KA KHANA
+              </span>
+              <h3 className="text-xl font-black text-stone-900">
+                Weekly &amp; Monthly Tiffin Passes
+              </h3>
+              <p className="text-xs text-stone-600">
+                Nutritious homestyle meals cooked fresh daily and delivered hot to your office desk or home.
+              </p>
+            </div>
+            <div className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl w-fit">
+              ✓ Flexible Pause / Skip Days via WhatsApp
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* 7-Day Plan */}
+            <div className="bg-white rounded-2xl p-5 border border-stone-200 shadow-2xs space-y-4 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-black text-xs text-orange-700 bg-orange-50 px-2 py-0.5 rounded">
+                    7-DAY PASS
+                  </span>
+                  <span className="text-xs font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                    SAVE ₹200
+                  </span>
+                </div>
+                <h4 className="font-black text-base text-stone-900">Office Lunch Tiffin Pass (7 Days)</h4>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-2xl font-black text-stone-900">₹1,199</span>
+                  <span className="text-xs text-stone-400 line-through">₹1,399</span>
+                  <span className="text-xs font-bold text-stone-500">· ₹171 / meal</span>
+                </div>
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  Mon-Sun daily hot dispatch by 1:00 PM. 4 soft tawa phulkas with cow ghee, slow-cooked dal, seasonal sabzi, steamed rice, and salad.
+                </p>
+                <div className="text-[11px] text-stone-500 space-y-1 pt-1">
+                  <div>✓ Pause/Skip days anytime via WhatsApp before 10:00 AM</div>
+                  <div>✓ 100% daily rotating menu — never eat the same meal twice</div>
+                </div>
+              </div>
+
+              <a
+                href={`https://wa.me/91${kitchen.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Hi ${kitchen.name}! I would like to book the 7-Day Office Lunch Tiffin Pass (₹1,199). Please confirm starting date & delivery address.`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-3 bg-stone-900 hover:bg-black text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-md flex items-center justify-center gap-2 transition-all"
+              >
+                <MessageCircle className="w-4 h-4 fill-emerald-400 text-stone-900" />
+                <span>Book 7-Day Pass via WhatsApp</span>
+              </a>
+            </div>
+
+            {/* 30-Day Plan */}
+            <div className="bg-white rounded-2xl p-5 border-2 border-orange-400 shadow-md space-y-4 flex flex-col justify-between relative overflow-hidden">
+              <div className="absolute top-0 right-0 bg-orange-600 text-white text-[9px] font-black uppercase px-3 py-0.5 rounded-bl-xl tracking-wider">
+                BEST VALUE
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-black text-xs text-orange-700 bg-orange-50 px-2 py-0.5 rounded">
+                    30-DAY MONTHLY PASS
+                  </span>
+                  <span className="text-xs font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                    SAVE ₹1,500
+                  </span>
+                </div>
+                <h4 className="font-black text-base text-stone-900">Monthly Ghar Ka Khana (Lunch + Dinner)</h4>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-2xl font-black text-stone-900">₹7,999</span>
+                  <span className="text-xs text-stone-400 line-through">₹9,499</span>
+                  <span className="text-xs font-bold text-stone-500">· ₹133 / meal</span>
+                </div>
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  Complete month of hygienic, non-repetitive homestyle meals. No artificial colors or heavy restaurant oils. Just pure family-style cooking.
+                </p>
+                <div className="text-[11px] text-stone-500 space-y-1 pt-1">
+                  <div>✓ Carry-forward skipped days into next month</div>
+                  <div>✓ Choice of Lunch, Dinner or both with zero delivery charges</div>
+                </div>
+              </div>
+
+              <a
+                href={`https://wa.me/91${kitchen.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Hi ${kitchen.name}! I would like to book the 30-Day Monthly Ghar Ka Khana Tiffin Pass (₹7,999). Please share this week's rotation menu & delivery timings.`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-md flex items-center justify-center gap-2 transition-all"
+              >
+                <MessageCircle className="w-4 h-4 fill-white" />
+                <span>Book 30-Day Pass via WhatsApp</span>
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Floating Checkout Bar */}

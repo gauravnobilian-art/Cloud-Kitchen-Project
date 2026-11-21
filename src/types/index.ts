@@ -176,3 +176,51 @@ export interface PlatformStats {
   totalOrders: number;
   platformGmv: number;
 }
+
+// 1. Tiffin Subscription Plans (Office, Student & Daily Home Dining)
+export interface TiffinPlan {
+  id: string;
+  kitchenId: string;
+  name: string;
+  description: string;
+  durationDays: 7 | 14 | 30;
+  mealType: 'Lunch' | 'Dinner' | 'Both Lunch & Dinner';
+  price: number;
+  savings: number;
+  includesSunday: boolean;
+  sampleMenu: string[];
+}
+
+export interface TiffinSubscription {
+  id: string;
+  kitchenId: string;
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string;
+  planId: string;
+  planName: string;
+  startDate: string;
+  endDate: string;
+  daysRemaining: number;
+  totalMeals?: number;
+  remainingMeals?: number;
+  deliveryTimeSlot?: string;
+  status: 'active' | 'paused' | 'completed';
+  pausedDates?: string[];
+}
+
+// 2. Kitchen Raw Material Inventory
+export interface RawMaterialItem {
+  id: string;
+  kitchenId: string;
+  name: string;
+  category: 'Grains & Atta' | 'Dairy & Ghee' | 'Spices & Oil' | 'Packaging & Boxes';
+  currentStock: number;
+  unit: 'kg' | 'L' | 'boxes' | 'pcs';
+  minThreshold: number;
+  minStockThreshold?: number;
+  thaliCapacityEstimate?: number; // e.g. 14kg atta = ~28 thalis
+  lastRestockedDate?: string;
+  lastUpdated?: string;
+  vendorPhone?: string;
+}
