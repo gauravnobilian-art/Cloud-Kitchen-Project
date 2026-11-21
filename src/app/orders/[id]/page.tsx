@@ -14,7 +14,11 @@ import {
   PackageCheck,
   RefreshCw,
   ArrowRight,
-  ShieldCheck
+  ShieldCheck,
+  MessageCircle,
+  Share2,
+  Copy,
+  Check
 } from 'lucide-react';
 import { Order, OrderStatus } from '@/types';
 
@@ -25,6 +29,7 @@ export default function OrderTrackingPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const fetchOrder = () => {
     fetch('/api/orders')
@@ -141,6 +146,34 @@ export default function OrderTrackingPage() {
             <span>Refresh</span>
           </button>
         </div>
+      </div>
+
+      {/* Quick Customer Action Buttons */}
+      <div className="flex items-center flex-wrap gap-2.5">
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(`Hi! Tracking our food order #${order.id} from ${order.kitchenName}: https://thecloudkitchen.online/orders/${order.id}`)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-2 transition-all"
+        >
+          <Share2 className="w-3.5 h-3.5" />
+          <span>Share Status via WhatsApp</span>
+        </a>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== 'undefined') {
+              navigator.clipboard.writeText(window.location.href);
+              setCopiedLink(true);
+              setTimeout(() => setCopiedLink(false), 2000);
+            }
+          }}
+          className="py-2.5 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+        >
+          {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+          <span>{copiedLink ? 'Link Copied!' : 'Copy Link'}</span>
+        </button>
       </div>
 
       {/* Progress Timeline */}

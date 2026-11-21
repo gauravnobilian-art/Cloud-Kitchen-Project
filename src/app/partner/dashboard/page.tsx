@@ -40,9 +40,16 @@ import {
   MessageCircle,
   Copy,
   Check,
-  Sparkles
+  Sparkles,
+  Volume2,
+  VolumeX,
+  BellRing,
+  Smartphone,
+  FileSpreadsheet,
+  Send,
+  Truck
 } from 'lucide-react';
-import { Kitchen, MenuItem, Order } from '@/types';
+import { Kitchen, MenuItem, Order, OrderStatus } from '@/types';
 import { getGoogleMapsPinUrl, getFreeOpenStreetMapEmbedUrl } from '@/lib/location';
 import { getCustomerUrl, CUSTOMER_DOMAIN } from '@/lib/domains';
 
@@ -54,7 +61,22 @@ export default function KitchenDashboardPage() {
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [activeTab, setActiveTab] = useState<'orders' | 'menu' | 'marketing' | 'customers' | 'ranking' | 'subscription' | 'delivery'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'menu' | 'marketing' | 'customers' | 'reports' | 'ranking' | 'subscription' | 'delivery'>('orders');
+
+  // Sound Alerts & Kitchen Bell State
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [riderOrder, setRiderOrder] = useState<Order | null>(null);
+  const [copiedRiderInfo, setCopiedRiderInfo] = useState(false);
+  const [customUpiId, setCustomUpiId] = useState('');
+  const [savingUpi, setSavingUpi] = useState(false);
+  const [upiSaveSuccess, setUpiSaveSuccess] = useState(false);
+  const [statusAlertInfo, setStatusAlertInfo] = useState<{
+    order: Order;
+    newStatus: OrderStatus;
+    message: string;
+    waUrl: string;
+  } | null>(null);
 
   // KOT & Printing State
   const [selectedKotOrder, setSelectedKotOrder] = useState<Order | null>(null);
@@ -299,14 +321,246 @@ export default function KitchenDashboardPage() {
     setActiveKitchen({ ...activeKitchen, isOpen: newStatus });
   };
 
-  // Update order status
-  const handleUpdateOrderStatus = async (orderId: string, status: Order['status']) => {
+  // --- SOUND CHIME & KITCHEN BELL SYNTHESIZER ---
+  const playOrderChime = () => {
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') {
+        ctx.resume();
+      }
+
+      // 3-tone Swiggy/Zomato style pleasant bell: D5 (587Hz) -> A5 (880Hz) -> D6 (1174Hz)
+      const notes = [
+        { freq: 587.33, start: 0, duration: 0.18 },
+        { freq: 880.00, start: 0.18, duration: 0.20 },
+        { freq: 1174.66, start: 0.38, duration: 0.40 },
+      ];
+
+      notes.forEach(({ freq, start, duration }) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + start + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + duration);
+      });
+      setAudioUnlocked(true);
+    } catch (err) {
+      console.warn('Kitchen chime playback note:', err);
+    }
+  };
+
+  const pendingOrders = orders.filter(o => o.status === 'placed');
+  const pendingOrdersCount = pendingOrders.length;
+
+  // Initialize sound preference from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem('ck_sound_alerts');
+    if (saved === 'false') setSoundEnabled(false);
+  }, []);
+
+  const toggleSound = () => {
+    const nextVal = !soundEnabled;
+    setSoundEnabled(nextVal);
+    localStorage.setItem('ck_sound_alerts', nextVal ? 'true' : 'false');
+    if (nextVal) {
+      playOrderChime();
+    }
+  };
+
+  // Repeating chime when pending unaccepted orders exist
+  useEffect(() => {
+    if (!soundEnabled || pendingOrdersCount === 0 || !audioUnlocked) return;
+
+    // Play chime immediately once
+    playOrderChime();
+
+    // Repeat every 6 seconds until accepted or muted
+    const interval = setInterval(() => {
+      playOrderChime();
+    }, 6000);
+
+    return () => clearInterval(interval);
+  }, [soundEnabled, pendingOrdersCount, audioUnlocked]);
+
+  // Unlock audio on first user click anywhere in the window
+  useEffect(() => {
+    const unlock = () => {
+      if (!audioUnlocked) setAudioUnlocked(true);
+    };
+    window.addEventListener('click', unlock, { once: true });
+    window.addEventListener('touchstart', unlock, { once: true });
+    return () => {
+      window.removeEventListener('click', unlock);
+      window.removeEventListener('touchstart', unlock);
+    };
+  }, [audioUnlocked]);
+
+  // --- AUTOMATED WHATSAPP STATUS DISPATCH ---
+  const generateStatusWhatsApp = (order: Order, newStatus: OrderStatus) => {
+    const cleanPhone = order.customerPhone.replace(/\D/g, '').slice(-10);
+    const trackingUrl = `${getCustomerUrl()}/orders/${order.id}`;
+    const kitchenName = activeKitchen?.name || 'The Cloud Kitchen';
+    let msg = '';
+
+    if (newStatus === 'preparing') {
+      msg = `🍳 *Order Accepted & Cooking!*\n\nHi ${order.customerName}! Great news: *${kitchenName}* has accepted your order #${order.id}.\nOur chef is preparing your meal fresh with authentic, hygienic ingredients.\n\n⏱️ *Est. Prep Time:* ~20 mins\n📍 *Track Live Status:* ${trackingUrl}\n\nThank you for supporting your local home kitchen! ❤️`;
+    } else if (newStatus === 'ready') {
+      msg = `📦 *Order Packed & Ready!*\n\nHi ${order.customerName}! Your fresh meal #${order.id} is cooked, hygienically packed, and ready for pickup/delivery from *${kitchenName}*.\n\n📍 *Track Live Status:* ${trackingUrl}`;
+    } else if (newStatus === 'out_for_delivery') {
+      msg = `🛵 *Out for Delivery!*\n\nHi ${order.customerName}! Your hot & fresh meal #${order.id} from *${kitchenName}* is on its way!\n\n📍 *Delivering To:* ${order.deliveryAddress}\n💰 *Amount to Pay (${order.paymentMethod}):* ₹${order.grandTotal}\n📍 *Track Live Status:* ${trackingUrl}\n\nPlease keep cash or UPI ready. Enjoy your meal!`;
+    } else if (newStatus === 'delivered') {
+      msg = `🎉 *Order Delivered!*\n\nHi ${order.customerName}! Your order #${order.id} from *${kitchenName}* has been delivered.\n\nWe hope you enjoyed the authentic homestyle taste! ❤️\n⭐ Rate your experience & re-order anytime: ${getCustomerUrl()}/kitchen/${activeKitchen?.id || ''}`;
+    }
+
+    return {
+      order,
+      newStatus,
+      message: msg,
+      waUrl: `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(msg)}`,
+    };
+  };
+
+  // Update order status with automatic WhatsApp dispatch modal
+  const handleUpdateOrderStatus = async (orderId: string, status: OrderStatus) => {
+    const targetOrder = orders.find(o => o.id === orderId);
     await fetch('/api/orders', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ orderId, status }),
     });
     loadKitchenData();
+
+    if (targetOrder) {
+      const alertInfo = generateStatusWhatsApp(targetOrder, status);
+      setStatusAlertInfo(alertInfo);
+    }
+  };
+
+  // --- RIDER DISPATCH GENERATOR ---
+  const generateRiderDispatchText = (order: Order) => {
+    if (!activeKitchen) return '';
+    const cleanCustomerPhone = order.customerPhone.replace(/\D/g, '').slice(-10);
+    const navUrl = `https://www.google.com/maps/dir/?api=1&origin=${activeKitchen.latitude || ''},${activeKitchen.longitude || ''}&destination=${encodeURIComponent(order.deliveryAddress)}`;
+
+    return `🛵 *DELIVERY PICKUP & DROP TASK - Order #${order.id}*\n\n🏪 *PICKUP FROM (Kitchen):*\n*${activeKitchen.name}*\n📍 Address: ${activeKitchen.address}\n📞 Kitchen Phone: +91 ${activeKitchen.phone}\n\n👤 *DELIVER TO (Customer):*\n*${order.customerName}*\n📍 Drop Address: ${order.deliveryAddress}\n📞 Customer Phone: +91 ${cleanCustomerPhone}\n\n💰 *COLLECT BILL AMOUNT:*\n₹${order.grandTotal} (${order.paymentMethod})\n\n🗺️ *Turn-by-Turn GPS Navigation:*\n${navUrl}\n\nPlease handle packaging carefully and deliver hot!`;
+  };
+
+  // --- DAILY Z-REPORT & SHIFT CLOSING METRICS ---
+  const dailyReport = React.useMemo(() => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const todaysOrders = orders.filter(o => o.createdAt && o.createdAt.startsWith(todayStr));
+    const targetOrders = todaysOrders.length > 0 ? todaysOrders : orders;
+
+    const grossSales = targetOrders.reduce((sum, o) => sum + (o.grandTotal || 0), 0);
+    const upiSales = targetOrders.filter(o => o.paymentMethod === 'UPI').reduce((sum, o) => sum + (o.grandTotal || 0), 0);
+    const cashSales = targetOrders.filter(o => o.paymentMethod === 'Cash on Delivery').reduce((sum, o) => sum + (o.grandTotal || 0), 0);
+    const fulfilled = targetOrders.filter(o => o.status === 'delivered').length;
+    const pending = targetOrders.filter(o => o.status !== 'delivered' && o.status !== 'cancelled').length;
+
+    const itemSales: { [name: string]: { qty: number; revenue: number } } = {};
+    targetOrders.forEach(o => {
+      o.items?.forEach(i => {
+        if (!itemSales[i.name]) itemSales[i.name] = { qty: 0, revenue: 0 };
+        itemSales[i.name].qty += i.quantity;
+        itemSales[i.name].revenue += (i.price * i.quantity);
+      });
+    });
+
+    const topItems = Object.entries(itemSales)
+      .map(([name, stat]) => ({ name, ...stat }))
+      .sort((a, b) => b.qty - a.qty)
+      .slice(0, 5);
+
+    return {
+      orderCount: targetOrders.length,
+      grossSales,
+      upiSales,
+      cashSales,
+      fulfilled,
+      pending,
+      topItems,
+      dateFormatted: new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+    };
+  }, [orders]);
+
+  const sendZReportToWhatsApp = () => {
+    if (!activeKitchen) return;
+    const cleanPhone = activeKitchen.phone.replace(/\D/g, '').slice(-10);
+    const text = `📊 *DAILY Z-REPORT & SHIFT CLOSING*\n*${activeKitchen.name}*\n📅 Date: ${dailyReport.dateFormatted}\n\n` +
+      `📦 *Total Orders Today:* ${dailyReport.orderCount}\n` +
+      `✅ *Delivered / Fulfilled:* ${dailyReport.fulfilled}\n` +
+      `⏳ *Pending / Cooking:* ${dailyReport.pending}\n\n` +
+      `💰 *GROSS REVENUE:* ₹${dailyReport.grossSales}\n` +
+      `📱 *UPI Payments:* ₹${dailyReport.upiSales}\n` +
+      `💵 *Cash on Delivery:* ₹${dailyReport.cashSales}\n\n` +
+      `🏆 *Top Selling Dishes:*\n` +
+      (dailyReport.topItems.length > 0
+        ? dailyReport.topItems.map((item, idx) => `${idx + 1}. ${item.name}: ${item.qty} portions (₹${item.revenue})`).join('\n')
+        : 'No dishes sold today yet.') +
+      `\n\nGenerated automatically via The Cloud Kitchen Platform.`;
+
+    window.open(`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  const exportZReportCSV = () => {
+    if (!activeKitchen) return;
+    const rows = [
+      ['Metric', 'Value'],
+      ['Kitchen Name', activeKitchen.name],
+      ['Report Date', dailyReport.dateFormatted],
+      ['Total Orders', dailyReport.orderCount.toString()],
+      ['Delivered Orders', dailyReport.fulfilled.toString()],
+      ['Pending Orders', dailyReport.pending.toString()],
+      ['Gross Revenue (INR)', dailyReport.grossSales.toString()],
+      ['UPI Collected (INR)', dailyReport.upiSales.toString()],
+      ['Cash Collected (INR)', dailyReport.cashSales.toString()],
+      ['', ''],
+      ['Top Selling Dish', 'Portions Sold', 'Revenue (INR)'],
+      ...dailyReport.topItems.map(item => [item.name, item.qty.toString(), item.revenue.toString()]),
+    ];
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.map(cell => `"${cell.replace(/"/g, '""')}"`).join(',')).join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `Z_Report_${activeKitchen.name.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Save customized UPI ID
+  const handleSaveCustomUpi = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeKitchen || !customUpiId.trim()) return;
+    setSavingUpi(true);
+    setUpiSaveSuccess(false);
+
+    try {
+      await fetch(`/api/kitchens/${activeKitchen.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ upiId: customUpiId.trim() }),
+      });
+      setActiveKitchen({ ...activeKitchen, upiId: customUpiId.trim() });
+      setUpiSaveSuccess(true);
+      setTimeout(() => setUpiSaveSuccess(false), 3000);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSavingUpi(false);
+    }
   };
 
   // Toggle item availability
@@ -547,8 +801,33 @@ export default function KitchenDashboardPage() {
           </div>
         </div>
 
-        {/* Live Open/Closed Toggle & Actions */}
-        <div className="flex items-center gap-2.5">
+        {/* Live Open/Closed Toggle, Sound Controls & Actions */}
+        <div className="flex items-center flex-wrap gap-2.5">
+          {/* Kitchen Sound Alert Chime Toggle */}
+          <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-2xl border border-stone-200">
+            <button
+              type="button"
+              onClick={toggleSound}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                soundEnabled
+                  ? 'bg-orange-600 text-white shadow-xs'
+                  : 'bg-stone-200 text-stone-600 hover:bg-stone-300'
+              }`}
+              title={soundEnabled ? 'Kitchen Order Bell is ACTIVE' : 'Kitchen Order Bell is MUTED'}
+            >
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              <span>{soundEnabled ? 'Bell ON' : 'Muted'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={playOrderChime}
+              className="px-2 py-1.5 rounded-xl text-[11px] font-bold text-stone-600 hover:text-stone-900 hover:bg-stone-200 transition-colors cursor-pointer"
+              title="Test Kitchen Sound Chime"
+            >
+              🔊 Test
+            </button>
+          </div>
+
           <button
             onClick={toggleStoreStatus}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs ${
@@ -558,7 +837,7 @@ export default function KitchenDashboardPage() {
             }`}
           >
             <Power className="w-3.5 h-3.5" />
-            <span>{activeKitchen.isOpen ? 'Kitchen Open (Accepting Orders)' : 'Kitchen Closed'}</span>
+            <span>{activeKitchen.isOpen ? 'Kitchen Open' : 'Kitchen Closed'}</span>
           </button>
 
           <a
@@ -581,6 +860,42 @@ export default function KitchenDashboardPage() {
           </button>
         </div>
       </div>
+
+      {/* PENDING ORDER URGENT CHIME ALERT BANNER */}
+      {pendingOrdersCount > 0 && (
+        <div className="bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 text-white p-4 rounded-3xl shadow-xl border-2 border-orange-400 flex flex-col sm:flex-row items-center justify-between gap-3 animate-pulse">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0">
+              <BellRing className="w-5 h-5 text-amber-200 animate-bounce" />
+            </div>
+            <div>
+              <div className="font-black text-sm tracking-wide">
+                🔔 {pendingOrdersCount} NEW ORDER{pendingOrdersCount > 1 ? 'S' : ''} AWAITING ACCEPTANCE!
+              </div>
+              <p className="text-xs text-orange-100">
+                Customer is waiting on live tracking. Tap Accept to start cooking and silence the repeating chime.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setActiveTab('orders')}
+              className="px-4 py-2 bg-white text-orange-700 hover:bg-orange-50 font-black text-xs rounded-xl shadow-md transition-all cursor-pointer"
+            >
+              View &amp; Accept Orders
+            </button>
+            {soundEnabled && (
+              <button
+                onClick={() => setSoundEnabled(false)}
+                className="px-3 py-2 bg-black/20 hover:bg-black/30 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                title="Silence chime for now"
+              >
+                Mute Chime
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* KPI Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -677,6 +992,18 @@ export default function KitchenDashboardPage() {
         >
           <Users className="w-4 h-4 text-emerald-600" />
           <span>Customer Book ({customerProfiles.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('reports')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+            activeTab === 'reports'
+              ? 'bg-stone-900 text-white shadow-xs'
+              : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+          }`}
+        >
+          <Receipt className="w-4 h-4 text-purple-600" />
+          <span>Daily Z-Report &amp; Sales</span>
         </button>
 
         <button
@@ -804,6 +1131,16 @@ export default function KitchenDashboardPage() {
                       >
                         <Printer className="w-3.5 h-3.5 text-stone-600" />
                         <span>Print KOT</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setRiderOrder(order)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold transition-colors cursor-pointer"
+                        title="Dispatch Task to Delivery Boy / Porter / Dunzo"
+                      >
+                        <Truck className="w-3.5 h-3.5 text-sky-600" />
+                        <span>Dispatch Rider</span>
                       </button>
 
                       <a
@@ -1186,6 +1523,152 @@ export default function KitchenDashboardPage() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* TAB: Daily Z-Report & Sales Closing */}
+      {activeTab === 'reports' && activeKitchen && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/90 shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-100 pb-5">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Receipt className="w-6 h-6 text-purple-600" />
+                  <h2 className="text-xl font-black text-stone-900">
+                    Daily Z-Report &amp; Sales Closing
+                  </h2>
+                </div>
+                <p className="text-xs text-stone-500 mt-1">
+                  Reconciliation for <strong>{activeKitchen.name}</strong> · {dailyReport.dateFormatted}
+                </p>
+              </div>
+
+              <div className="flex items-center flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={sendZReportToWhatsApp}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                  title="Send summary to your registered WhatsApp phone"
+                >
+                  <MessageCircle className="w-4 h-4 fill-emerald-600 text-white" />
+                  <span>Send Z-Report to WhatsApp</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors cursor-pointer"
+                  title="Print paper copy of closing report"
+                >
+                  <Printer className="w-4 h-4 text-stone-600" />
+                  <span>Print Shift Sheet</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={exportZReportCSV}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors cursor-pointer"
+                  title="Download CSV for accounting"
+                >
+                  <Download className="w-4 h-4 text-stone-600" />
+                  <span>Export CSV</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Financial Overview Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div className="bg-[#fdfbf7] border border-stone-200 rounded-2xl p-4 space-y-1">
+                <div className="text-xs text-stone-500 font-semibold flex items-center justify-between">
+                  <span>Gross Sales</span>
+                  <DollarSign className="w-4 h-4 text-emerald-600" />
+                </div>
+                <div className="text-2xl font-black text-stone-900">₹{dailyReport.grossSales}</div>
+                <p className="text-[10px] text-stone-400">Total order billings today</p>
+              </div>
+
+              <div className="bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 space-y-1">
+                <div className="text-xs text-emerald-800 font-semibold flex items-center justify-between">
+                  <span>UPI Collections</span>
+                  <Smartphone className="w-4 h-4 text-emerald-600" />
+                </div>
+                <div className="text-2xl font-black text-emerald-900">₹{dailyReport.upiSales}</div>
+                <p className="text-[10px] text-emerald-700 font-medium">Direct to {activeKitchen.upiId}</p>
+              </div>
+
+              <div className="bg-amber-50/50 border border-amber-200 rounded-2xl p-4 space-y-1">
+                <div className="text-xs text-amber-800 font-semibold flex items-center justify-between">
+                  <span>Cash on Delivery</span>
+                  <CreditCard className="w-4 h-4 text-amber-600" />
+                </div>
+                <div className="text-2xl font-black text-amber-900">₹{dailyReport.cashSales}</div>
+                <p className="text-[10px] text-amber-700 font-medium">Cash to collect from riders</p>
+              </div>
+
+              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-1">
+                <div className="text-xs text-stone-500 font-semibold flex items-center justify-between">
+                  <span>Orders Volume</span>
+                  <UtensilsCrossed className="w-4 h-4 text-stone-600" />
+                </div>
+                <div className="text-2xl font-black text-stone-900">{dailyReport.orderCount}</div>
+                <p className="text-[10px] text-stone-500">
+                  {dailyReport.fulfilled} delivered · {dailyReport.pending} in-kitchen
+                </p>
+              </div>
+            </div>
+
+            {/* Top Selling Dishes Table */}
+            <div className="space-y-3">
+              <h3 className="font-bold text-sm text-stone-900 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                <span>Today&apos;s Bestselling Dishes</span>
+              </h3>
+
+              {dailyReport.topItems.length === 0 ? (
+                <div className="p-6 bg-stone-50 rounded-2xl text-center text-xs text-stone-500">
+                  No order items recorded today yet.
+                </div>
+              ) : (
+                <div className="border border-stone-200 rounded-2xl overflow-hidden">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-stone-50 text-stone-600 font-bold border-b border-stone-200">
+                      <tr>
+                        <th className="py-2.5 px-4">Dish Name</th>
+                        <th className="py-2.5 px-4 text-center">Portions Sold</th>
+                        <th className="py-2.5 px-4 text-right">Revenue</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100">
+                      {dailyReport.topItems.map((item, idx) => (
+                        <tr key={idx} className="hover:bg-stone-50/50">
+                          <td className="py-2.5 px-4 font-bold text-stone-900">
+                            #{idx + 1} {item.name}
+                          </td>
+                          <td className="py-2.5 px-4 text-center font-semibold text-stone-700">
+                            {item.qty} portions
+                          </td>
+                          <td className="py-2.5 px-4 text-right font-black text-emerald-700">
+                            ₹{item.revenue}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* End of Day Shift Closing Checklist */}
+            <div className="bg-[#fcfaf7] border border-amber-200/80 rounded-2xl p-4 text-xs space-y-2">
+              <h4 className="font-black text-stone-900">Shift Closing &amp; Cash Reconciliation Checklist</h4>
+              <ul className="space-y-1.5 text-stone-600 pl-4 list-disc">
+                <li>Verify Cash Drawer total matches Cash on Delivery (₹{dailyReport.cashSales}).</li>
+                <li>Check UPI app statement against online collections (₹{dailyReport.upiSales}).</li>
+                <li>Tap <strong>Send Z-Report to WhatsApp</strong> to store a permanent timestamped backup.</li>
+                <li>Turn toggle to <strong>Kitchen Closed</strong> before ending shift.</li>
+              </ul>
+            </div>
+          </div>
         </div>
       )}
 
@@ -1751,9 +2234,58 @@ export default function KitchenDashboardPage() {
                 <span>TOTAL AMOUNT:</span>
                 <span>₹{selectedKotOrder.grandTotal}</span>
               </div>
-              <div className="text-[10px] text-center text-stone-500 pt-1">
+              <div className="text-[10px] text-center text-stone-500 pt-0.5">
                 Payment: {selectedKotOrder.paymentMethod}
               </div>
+
+              {/* Dynamic NPCI UPI QR Code */}
+              <div className="text-center space-y-1.5 border-t border-dashed border-stone-300 pt-2 pb-1">
+                <div className="text-[10px] font-black uppercase tracking-wider text-stone-800">
+                  Scan &amp; Pay via Any UPI App
+                </div>
+                <div className="flex justify-center py-1">
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=0&data=${encodeURIComponent(
+                      `upi://pay?pa=${activeKitchen.upiId || '9876543210@upi'}&pn=${encodeURIComponent(activeKitchen.name)}&am=${selectedKotOrder.grandTotal}&cu=INR&tn=${encodeURIComponent(`Order #${selectedKotOrder.id}`)}`
+                    )}`}
+                    alt="UPI Payment QR Code"
+                    className="w-28 h-28 border border-stone-400 rounded-md p-1 bg-white mx-auto"
+                  />
+                </div>
+                <div className="text-[10px] font-bold text-stone-900">
+                  Bill Total: <span className="font-black">₹{selectedKotOrder.grandTotal}</span>
+                </div>
+                <div className="text-[9px] text-stone-600 font-mono">
+                  UPI VPA: {activeKitchen.upiId || '9876543210@upi'}
+                </div>
+                <div className="text-[8px] text-stone-400">
+                  Accepts GPay · PhonePe · Paytm · BHIM
+                </div>
+              </div>
+            </div>
+
+            {/* Quick UPI ID Update */}
+            <div className="bg-stone-50 border border-stone-200 rounded-2xl p-2.5 text-xs space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-bold text-stone-700">
+                <span>Receiving UPI ID:</span>
+                {upiSaveSuccess && <span className="text-emerald-600 font-bold">✓ Saved!</span>}
+              </div>
+              <form onSubmit={handleSaveCustomUpi} className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={customUpiId || activeKitchen.upiId}
+                  onChange={(e) => setCustomUpiId(e.target.value)}
+                  placeholder="e.g. mobile@upi"
+                  className="flex-1 px-2.5 py-1 text-xs border rounded-lg font-mono focus:ring-1 focus:ring-orange-500"
+                />
+                <button
+                  type="submit"
+                  disabled={savingUpi}
+                  className="px-2.5 py-1 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-bold"
+                >
+                  {savingUpi ? '...' : 'Save'}
+                </button>
+              </form>
             </div>
 
             <div className="flex gap-2 pt-2">
@@ -1771,6 +2303,126 @@ export default function KitchenDashboardPage() {
                 className="py-3 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition-colors cursor-pointer"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DELIVERY RIDER DISPATCH SLIP MODAL */}
+      {riderOrder && activeKitchen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 text-stone-900 space-y-4 shadow-2xl relative">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+              <div className="flex items-center gap-2">
+                <Truck className="w-5 h-5 text-sky-600" />
+                <h3 className="font-black text-sm">Dispatch Task to Delivery Rider</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRiderOrder(null)}
+                className="text-stone-400 hover:text-stone-700 text-xs font-bold p-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 text-xs font-mono space-y-2.5 text-sky-950">
+              <div className="flex items-center justify-between font-bold border-b border-sky-200 pb-2">
+                <span>TASK: ORDER #{riderOrder.id}</span>
+                <span className="text-emerald-700 font-black">COLLECT: ₹{riderOrder.grandTotal}</span>
+              </div>
+              <div>
+                <span className="font-bold text-sky-900">Pickup Kitchen:</span> {activeKitchen.name} ({activeKitchen.phone})
+                <div className="text-[11px] text-sky-800">{activeKitchen.address}</div>
+              </div>
+              <div>
+                <span className="font-bold text-sky-900">Drop Customer:</span> {riderOrder.customerName} (+91 {riderOrder.customerPhone})
+                <div className="text-[11px] text-sky-800">{riderOrder.deliveryAddress}</div>
+              </div>
+              <div className="pt-1 text-[11px] text-sky-700">
+                Payment: <strong>{riderOrder.paymentMethod}</strong>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2 pt-2">
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(generateRiderDispatchText(riderOrder))}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setRiderOrder(null)}
+                className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2"
+              >
+                <MessageCircle className="w-4 h-4 fill-white" />
+                <span>Send to Rider via WhatsApp</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(generateRiderDispatchText(riderOrder));
+                  setCopiedRiderInfo(true);
+                  setTimeout(() => setCopiedRiderInfo(false), 2500);
+                }}
+                className="py-3 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+              >
+                {copiedRiderInfo ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                <span>{copiedRiderInfo ? 'Copied!' : 'Copy Task Details'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AUTOMATED WHATSAPP STATUS DISPATCH MODAL */}
+      {statusAlertInfo && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 text-stone-900 space-y-4 shadow-2xl relative">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                  <MessageCircle className="w-4 h-4 fill-emerald-600" />
+                </div>
+                <div>
+                  <h3 className="font-black text-sm">Notify Customer on WhatsApp</h3>
+                  <p className="text-[10px] text-stone-500">Order #{statusAlertInfo.order.id} status updated</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStatusAlertInfo(null)}
+                className="text-stone-400 hover:text-stone-700 text-xs font-bold p-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <p className="text-stone-600">
+                Send this real-time progress update to <strong>{statusAlertInfo.order.customerName}</strong>:
+              </p>
+              <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 text-[11px] font-mono text-emerald-950 whitespace-pre-wrap leading-relaxed">
+                {statusAlertInfo.message}
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <a
+                href={statusAlertInfo.waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setStatusAlertInfo(null)}
+                className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Send WhatsApp Alert</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setStatusAlertInfo(null)}
+                className="py-3 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition-colors cursor-pointer"
+              >
+                Skip
               </button>
             </div>
           </div>
