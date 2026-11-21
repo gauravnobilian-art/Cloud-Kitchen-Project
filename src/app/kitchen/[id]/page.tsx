@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { Kitchen, MenuItem } from '@/types';
 import { useCart } from '@/context/CartContext';
-import { getGoogleMapsPinUrl } from '@/lib/location';
+import { getGoogleMapsPinUrl, getGoogleMapsDirectionsUrl, isWithinDeliveryRadius, formatDistance } from '@/lib/location';
 
 export default function KitchenStorefrontPage() {
   const params = useParams();
@@ -37,10 +37,17 @@ export default function KitchenStorefrontPage() {
   const [loading, setLoading] = useState(true);
   const [fssaiModalOpen, setFssaiModalOpen] = useState(false);
   const [karmaModalOpen, setKarmaModalOpen] = useState(false);
+  const [customerCoords, setCustomerCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   const { cart, addToCart, updateQuantity, totalCount, subtotal } = useCart();
 
   useEffect(() => {
+    const savedLat = localStorage.getItem('ck_customer_lat');
+    const savedLng = localStorage.getItem('ck_customer_lng');
+    if (savedLat && savedLng) {
+      setCustomerCoords({ lat: parseFloat(savedLat), lng: parseFloat(savedLng) });
+    }
+
     if (!kitchenId) return;
 
     Promise.all([
@@ -97,6 +104,10 @@ export default function KitchenStorefrontPage() {
     const item = cart.find(i => i.id === itemId);
     return item ? item.quantity : 0;
   };
+
+  const deliveryInfo = customerCoords && kitchen.latitude && kitchen.longitude
+    ? isWithinDeliveryRadius(customerCoords.lat, customerCoords.lng, kitchen.latitude, kitchen.longitude, kitchen.deliveryRadiusKm || 5.0)
+    : null;
 
   // Structured Data Schema for SEO
   const restaurantSchema = {
@@ -184,6 +195,23 @@ export default function KitchenStorefrontPage() {
               <Navigation className="w-3.5 h-3.5 text-sky-300" />
               <span>Self-Delivery Radius: Up to {kitchen.deliveryRadiusKm || 5} km</span>
             </div>
+
+            {deliveryInfo && (
+              <div
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-sm ${
+                  deliveryInfo.isDeliverable
+                    ? 'bg-emerald-600/95 text-white border border-emerald-400'
+                    : 'bg-rose-600/95 text-white border border-rose-400'
+                }`}
+              >
+                <Navigation className="w-3.5 h-3.5" />
+                <span>
+                  {deliveryInfo.isDeliverable
+                    ? `✓ Delivers To You (${formatDistance(deliveryInfo.distanceKm)} away)`
+                    : `⚠️ Outside Delivery Radius (${formatDistance(deliveryInfo.distanceKm)} away, Max ${kitchen.deliveryRadiusKm || 5} km)`}
+                </span>
+              </div>
+            )}
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight">{kitchen.name}</h1>
@@ -209,6 +237,18 @@ export default function KitchenStorefrontPage() {
               <span>View Pinpoint on Google Maps</span>
               <ExternalLink className="w-2.5 h-2.5 ml-0.5" />
             </a>
+            {customerCoords && kitchen.latitude && kitchen.longitude && (
+              <a
+                href={getGoogleMapsDirectionsUrl(customerCoords.lat, customerCoords.lng, kitchen.latitude, kitchen.longitude)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-sky-300 hover:text-white bg-sky-900/60 hover:bg-sky-900/90 px-2.5 py-1 rounded-lg border border-sky-400/30 transition-colors font-bold"
+              >
+                <Navigation className="w-3 h-3 text-sky-400" />
+                <span>Directions from My Location</span>
+                <ExternalLink className="w-2.5 h-2.5 ml-0.5" />
+              </a>
+            )}
             <div className="flex items-center gap-1 text-stone-300">
               <Phone className="w-3.5 h-3.5 text-sky-400" />
               <span>{kitchen.phone}</span>

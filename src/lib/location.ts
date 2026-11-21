@@ -1,7 +1,7 @@
 import { Kitchen } from '@/types';
 
-// Earth radius in kilometers
-const EARTH_RADIUS_KM = 6371;
+// Earth radius in kilometers (IUGG recommended mean radius for geodesy)
+const EARTH_RADIUS_KM = 6371.0088;
 
 /**
  * Calculate accurate pinpoint distance in kilometers using the Haversine formula
@@ -25,12 +25,25 @@ export function calculateHaversineDistance(
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   const distance = EARTH_RADIUS_KM * c;
 
-  // Round to 1 decimal place (e.g. 2.4 km)
-  return Math.round(distance * 10) / 10;
+  // Round to 2 decimal places for internal mathematical precision (e.g. 1.25 km)
+  return Math.round(distance * 100) / 100;
 }
 
 function degreesToRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
+}
+
+/**
+ * Formats distance in an intuitive, human-readable Indian format:
+ * Under 1 km -> "850 m away"
+ * 1 km or more -> "2.4 km away"
+ */
+export function formatDistance(distanceKm: number): string {
+  if (distanceKm < 1) {
+    const meters = Math.round(distanceKm * 1000);
+    return `${meters} m`;
+  }
+  return `${distanceKm.toFixed(1)} km`;
 }
 
 /**
@@ -113,7 +126,7 @@ export function getFreeOpenStreetMapEmbedUrl(lat: number, lng: number, zoom = 14
   return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lng}`;
 }
 
-// Popular Indian City Hubs for quick 1-click customer demonstration
+// Popular Indian City Hubs matching registered cloud kitchen clusters
 export const POPULAR_INDIAN_LOCATION_HUBS = [
   {
     name: 'Mayur Vihar, New Delhi',
@@ -121,7 +134,39 @@ export const POPULAR_INDIAN_LOCATION_HUBS = [
     pincode: '110091',
     latitude: 28.6083,
     longitude: 77.2952,
-    description: 'Servicing Maa Ki Rasoi & East Delhi'
+    description: 'Servicing Maa Ki Rasoi (Within 6 km)'
+  },
+  {
+    name: 'Indiranagar, Bengaluru',
+    city: 'Bengaluru',
+    pincode: '560038',
+    latitude: 12.9716,
+    longitude: 77.6412,
+    description: 'Servicing The Awadhi Biryani Handi (Within 7 km)'
+  },
+  {
+    name: 'BTM Layout, Bengaluru',
+    city: 'Bengaluru',
+    pincode: '560076',
+    latitude: 12.9166,
+    longitude: 77.6101,
+    description: 'Servicing Madras Tiffin Cloud (Within 5.5 km)'
+  },
+  {
+    name: 'Viman Nagar, Pune',
+    city: 'Pune',
+    pincode: '411014',
+    latitude: 18.5679,
+    longitude: 73.9143,
+    description: 'Servicing Satvik Rasoi & Jain Bhojanalaya (Within 6.5 km)'
+  },
+  {
+    name: 'Indirapuram, Ghaziabad',
+    city: 'Ghaziabad',
+    pincode: '201014',
+    latitude: 28.6385,
+    longitude: 77.3687,
+    description: 'Servicing The Crust & Crumb Micro-Bakery (Within 5 km)'
   },
   {
     name: 'Connaught Place, Central Delhi',
@@ -129,30 +174,52 @@ export const POPULAR_INDIAN_LOCATION_HUBS = [
     pincode: '110001',
     latitude: 28.6315,
     longitude: 77.2167,
-    description: 'Servicing Dilli Chaat & Central Hub'
-  },
-  {
-    name: 'Gomti Nagar, Lucknow',
-    city: 'Lucknow',
-    pincode: '226010',
-    latitude: 26.8500,
-    longitude: 80.9995,
-    description: 'Servicing The Awadhi Biryani Handi'
-  },
-  {
-    name: 'T. Nagar, Chennai',
-    city: 'Chennai',
-    pincode: '600017',
-    latitude: 13.0418,
-    longitude: 80.2341,
-    description: 'Servicing Madras Tiffin Cloud'
-  },
-  {
-    name: 'Indirapuram, Ghaziabad',
-    city: 'Ghaziabad',
-    pincode: '201014',
-    latitude: 28.6415,
-    longitude: 77.3714,
-    description: 'Servicing Satvik Rasoi & NCR Hub'
+    description: 'Central Delhi Hub'
   }
 ];
+
+/**
+ * Reverse geocode GPS coordinates to Indian street / locality name using free OpenStreetMap Nominatim
+ */
+export async function reverseGeocodeCoordinates(
+  lat: number,
+  lng: number
+): Promise<string> {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 2500);
+
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1`,
+      {
+        headers: { 'Accept-Language': 'en' },
+        signal: controller.signal,
+      }
+    );
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      const data = await res.json();
+      const addr = data.address || {};
+      const locality =
+        addr.suburb ||
+        addr.neighbourhood ||
+        addr.residential ||
+        addr.road ||
+        addr.city_district ||
+        addr.county;
+      const city = addr.city || addr.town || addr.state_district || addr.state || '';
+      const pincode = addr.postcode ? ` (${addr.postcode})` : '';
+
+      if (locality && city) {
+        return `${locality}, ${city}${pincode}`;
+      } else if (data.display_name) {
+        const parts = data.display_name.split(',');
+        return parts.slice(0, 3).join(', ').trim();
+      }
+    }
+  } catch (err) {
+    // Graceful fallback if offline or request aborted
+  }
+  return `GPS Pinpoint (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+}

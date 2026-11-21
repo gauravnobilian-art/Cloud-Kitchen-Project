@@ -59,12 +59,12 @@
       "createdAt": "2025-09-10T10:00:00.000Z",
       "ranking": {
         "tenureMonths": 14,
-        "ordersFulfilled": 480,
+        "ordersFulfilled": 481,
         "ordersRejected": 4,
         "fulfillmentRate": 99,
         "customerRating": 4.9,
         "ratingCount": 420,
-        "totalOrdersCompleted": 480,
+        "totalOrdersCompleted": 481,
         "subscriptionDueDate": "2026-12-14T16:53:02.927Z",
         "isPaymentOverdue": false,
         "daysOverdue": 0,
@@ -506,6 +506,33 @@
   ],
   "orders": [
     {
+      "id": "ORD-5671",
+      "customerName": "Gaurav",
+      "customerPhone": "9234050710",
+      "deliveryAddress": "fsdfsdfds",
+      "kitchenId": "kitch-101",
+      "kitchenName": "Maa Ki Rasoi",
+      "items": [
+        {
+          "id": "item-101",
+          "name": "Special Ghar Ki Thali",
+          "price": 199,
+          "quantity": 6,
+          "isVeg": true
+        }
+      ],
+      "itemTotal": 1194,
+      "deliveryFee": 0,
+      "platformFee": 0,
+      "grandTotal": 1194,
+      "status": "placed",
+      "paymentStatus": "paid",
+      "paymentMethod": "Cash on Delivery",
+      "legalConsentAccepted": true,
+      "createdAt": "2026-11-20T16:59:43.759Z",
+      "estimatedDeliveryMinutes": 35
+    },
+    {
       "id": "ORD-8921",
       "customerName": "Rahul Verma",
       "customerPhone": "+91 98200 11223",
@@ -621,6 +648,23 @@
     "isEnabled": false
   },
   "aiLogs": [
+    {
+      "id": "tg-1795193983794",
+      "timestamp": "2026-11-20T16:59:43.794Z",
+      "agentName": "Telegram Bot Dispatcher",
+      "action": "Simulated Notification",
+      "details": "🛍️ NEW ORDER: #ORD-5671\n━━━━━━━━━━━━━━━━━━━━\nKitchen: Maa Ki Rasoi\nCustomer: Gaurav (9234050710)\nAddress: fsdfsdfds\n\nItems:\n• 6x Special Ghar Ki Thal...",
+      "status": "info"
+    },
+    {
+      "id": "log-ord-ORD-5671",
+      "timestamp": "2026-11-20T16:59:43.776Z",
+      "agentName": "Order Dispatcher Agent",
+      "action": "Order Processed",
+      "targetId": "ORD-5671",
+      "details": "New order #ORD-5671 (₹1194) placed for Maa Ki Rasoi. Customer: Gaurav",
+      "status": "success"
+    },
     {
       "id": "tg-1795193644635",
       "timestamp": "2026-11-20T16:54:04.635Z",

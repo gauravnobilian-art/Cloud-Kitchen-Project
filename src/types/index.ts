@@ -66,6 +66,7 @@ export interface Kitchen {
   logoImage: string;
   createdAt: string;
   distanceKm?: number; // Dynamically computed distance to customer
+  isDeliverable?: boolean; // Whether customer is within kitchen's self-delivery radius
 }
 
 export interface MenuItem {

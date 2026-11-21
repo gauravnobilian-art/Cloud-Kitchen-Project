@@ -26,8 +26,11 @@ import InstallAppModal from '@/components/InstallAppModal';
 import {
   calculateHaversineDistance,
   isWithinDeliveryRadius,
+  formatDistance,
+  reverseGeocodeCoordinates,
   POPULAR_INDIAN_LOCATION_HUBS,
-  getGoogleMapsPinUrl
+  getGoogleMapsPinUrl,
+  getGoogleMapsDirectionsUrl
 } from '@/lib/location';
 
 export default function HomePage() {
@@ -38,18 +41,21 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [installModalOpen, setInstallModalOpen] = useState(false);
 
-  // Pinpoint Customer Location State (Free Geolocation + Haversine Radius)
-  const [customerLat, setCustomerLat] = useState<number | null>(28.6083); // Default Mayur Vihar, Delhi
-  const [customerLng, setCustomerLng] = useState<number | null>(77.2952);
-  const [locationLabel, setLocationLabel] = useState<string>('Mayur Vihar, New Delhi (110091)');
-  const [locationFilterActive, setLocationFilterActive] = useState<boolean>(true);
-  const [detectingGps, setDetectingGps] = useState<boolean>(false);
+  // Pinpoint Customer Location State (Automatic Device GPS + Free Haversine Math)
+  const [customerLat, setCustomerLat] = useState<number | null>(null);
+  const [customerLng, setCustomerLng] = useState<number | null>(null);
+  const [locationLabel, setLocationLabel] = useState<string>('Detecting device GPS...');
+  const [gpsAccuracyMeters, setGpsAccuracyMeters] = useState<number | null>(null);
+  const [gpsPermissionState, setGpsPermissionState] = useState<'requesting' | 'granted' | 'denied' | 'custom'>('requesting');
+  const [detectingGps, setDetectingGps] = useState<boolean>(true);
   const [gpsError, setGpsError] = useState<string | null>(null);
 
-  // Detect GPS Location
-  const handleDetectGPS = () => {
-    if (!navigator.geolocation) {
-      setGpsError('Geolocation is not supported by your browser.');
+  // Automatically request device GPS Location
+  const requestDeviceGPS = () => {
+    if (typeof window === 'undefined' || !navigator.geolocation) {
+      setGpsPermissionState('denied');
+      setDetectingGps(false);
+      setGpsError('Geolocation is not supported by your browser or device.');
       return;
     }
 
@@ -57,24 +63,81 @@ export default function HomePage() {
     setGpsError(null);
 
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude } = pos.coords;
+      async (pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
         setCustomerLat(latitude);
         setCustomerLng(longitude);
-        setLocationLabel(`Pinpoint GPS (${latitude.toFixed(3)}, ${longitude.toFixed(3)})`);
-        setLocationFilterActive(true);
+        setGpsAccuracyMeters(Math.round(accuracy));
+        setGpsPermissionState('granted');
         setDetectingGps(false);
+
+        // Store coordinates
+        localStorage.setItem('ck_customer_lat', latitude.toString());
+        localStorage.setItem('ck_customer_lng', longitude.toString());
+
+        // Reverse geocode to get locality name
+        try {
+          const resolved = await reverseGeocodeCoordinates(latitude, longitude);
+          setLocationLabel(resolved);
+          localStorage.setItem('ck_customer_label', resolved);
+        } catch {
+          const fallback = `GPS Pinpoint (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
+          setLocationLabel(fallback);
+          localStorage.setItem('ck_customer_label', fallback);
+        }
       },
       (err) => {
-        console.warn('GPS location error:', err);
-        setGpsError('Could not access GPS. Please select a city hub or allow location access.');
         setDetectingGps(false);
+        const hasSaved = typeof window !== 'undefined' && localStorage.getItem('ck_customer_lat');
+        if (!hasSaved) {
+          setGpsPermissionState('denied');
+        }
+        if (err.code === err.PERMISSION_DENIED) {
+          setGpsError('GPS permission was not granted. Please allow location access in your browser or select your neighborhood below.');
+        } else if (err.code === err.TIMEOUT) {
+          setGpsError('GPS request timed out. Please retry or select your neighborhood.');
+        } else {
+          setGpsError('Could not determine live GPS fix. Please select an area or retry.');
+        }
       },
-      { timeout: 10000, enableHighAccuracy: true }
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 15000,
+      }
     );
   };
 
+  const handleSelectHub = (hub: typeof POPULAR_INDIAN_LOCATION_HUBS[0]) => {
+    setCustomerLat(hub.latitude);
+    setCustomerLng(hub.longitude);
+    setLocationLabel(`${hub.name} (${hub.pincode})`);
+    setGpsAccuracyMeters(10);
+    setGpsPermissionState('custom');
+    setGpsError(null);
+    localStorage.setItem('ck_customer_lat', hub.latitude.toString());
+    localStorage.setItem('ck_customer_lng', hub.longitude.toString());
+    localStorage.setItem('ck_customer_label', `${hub.name} (${hub.pincode})`);
+  };
+
   useEffect(() => {
+    // 1. Check if user already had a saved location in localStorage
+    const savedLat = localStorage.getItem('ck_customer_lat');
+    const savedLng = localStorage.getItem('ck_customer_lng');
+    const savedLabel = localStorage.getItem('ck_customer_label');
+
+    if (savedLat && savedLng) {
+      setCustomerLat(parseFloat(savedLat));
+      setCustomerLng(parseFloat(savedLng));
+      if (savedLabel) setLocationLabel(savedLabel);
+      setGpsPermissionState('granted');
+      setDetectingGps(false);
+    }
+
+    // 2. Automatically prompt for device GPS location on mount
+    requestDeviceGPS();
+
+    // 3. Load kitchens
     fetch('/api/kitchens')
       .then(res => res.json())
       .then(data => {
@@ -95,7 +158,7 @@ export default function HomePage() {
   ];
 
   const kitchensWithDistance = kitchens.map(kitchen => {
-    if (customerLat && customerLng) {
+    if (customerLat !== null && customerLng !== null) {
       const kLat = kitchen.latitude || 28.6139;
       const kLng = kitchen.longitude || 77.2090;
       const radius = kitchen.deliveryRadiusKm || 5.0;
@@ -119,26 +182,28 @@ export default function HomePage() {
     };
   });
 
-  const filteredKitchens = kitchensWithDistance.filter(kitchen => {
-    // Delivery Radius Filter (Strict requirement: customers only see kitchens that deliver to them!)
-    if (locationFilterActive && customerLat && customerLng) {
-      if (!kitchen.isDeliverable) return false;
-    }
+  // STRICT REQUIREMENT: Customers only see kitchens that deliver to their location!
+  const filteredKitchens = kitchensWithDistance
+    .filter(kitchen => {
+      if (customerLat !== null && customerLng !== null) {
+        if (!kitchen.isDeliverable) return false;
+      }
 
-    const matchesSearch =
-      kitchen.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      kitchen.tagline.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      kitchen.cuisineTypes.some(c => c.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      kitchen.city.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesSearch =
+        kitchen.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        kitchen.tagline.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        kitchen.cuisineTypes.some(c => c.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        kitchen.city.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const matchesCategory =
-      selectedCategory === 'All' ||
-      kitchen.cuisineTypes.some(c => c.toLowerCase().includes(selectedCategory.toLowerCase()));
+      const matchesCategory =
+        selectedCategory === 'All' ||
+        kitchen.cuisineTypes.some(c => c.toLowerCase().includes(selectedCategory.toLowerCase()));
 
-    const matchesVeg = !vegOnlyFilter || kitchen.vegOnly;
+      const matchesVeg = !vegOnlyFilter || kitchen.vegOnly;
 
-    return matchesSearch && matchesCategory && matchesVeg;
-  });
+      return matchesSearch && matchesCategory && matchesVeg;
+    })
+    .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
 
   return (
     <div className="space-y-12 pb-20">
@@ -188,18 +253,41 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* Pinpoint Delivery Location Bar (Free Maps + Strict Self-Delivery Range Filtering) */}
+          {/* Pinpoint Delivery Location Bar (Automatic Device GPS + Strict Self-Delivery Range Filtering) */}
           <div className="max-w-2xl mx-auto bg-stone-900 text-white rounded-2xl p-4 shadow-xl border border-stone-800 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-orange-600/30 border border-orange-500/40 flex items-center justify-center text-orange-400 shrink-0">
-                  <MapPin className="w-4 h-4" />
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+                  detectingGps
+                    ? 'bg-amber-500/20 text-amber-400 border-amber-500/40 animate-pulse'
+                    : gpsPermissionState === 'granted'
+                    ? 'bg-emerald-600/30 text-emerald-400 border-emerald-500/40'
+                    : 'bg-orange-600/30 text-orange-400 border-orange-500/40'
+                }`}>
+                  <Crosshair className={`w-5 h-5 ${detectingGps ? 'animate-spin' : ''}`} />
                 </div>
                 <div className="text-left">
-                  <div className="text-[10px] text-stone-400 font-semibold uppercase tracking-wider">
-                    Customer Delivery Pinpoint
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-stone-400 font-semibold uppercase tracking-wider">
+                      Delivery Pinpoint
+                    </span>
+                    {detectingGps ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-400">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
+                        Detecting Device GPS...
+                      </span>
+                    ) : gpsPermissionState === 'granted' ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        Live GPS {gpsAccuracyMeters ? `(±${gpsAccuracyMeters}m)` : ''}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold text-orange-400">
+                        Hub Selected
+                      </span>
+                    )}
                   </div>
-                  <div className="font-extrabold text-white text-xs truncate max-w-[240px] sm:max-w-xs">
+                  <div className="font-extrabold text-white text-xs truncate max-w-[260px] sm:max-w-sm mt-0.5">
                     {locationLabel}
                   </div>
                 </div>
@@ -207,25 +295,13 @@ export default function HomePage() {
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={handleDetectGPS}
+                  onClick={requestDeviceGPS}
                   disabled={detectingGps}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow transition-all"
-                  title="Detect exact coordinates via browser GPS"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:bg-stone-700 text-white font-bold text-xs shadow transition-all"
+                  title="Detect exact coordinates via device GPS"
                 >
                   <Crosshair className={`w-3.5 h-3.5 ${detectingGps ? 'animate-spin' : ''}`} />
-                  <span>{detectingGps ? 'Pinpointing GPS...' : 'Detect GPS'}</span>
-                </button>
-
-                <button
-                  onClick={() => setLocationFilterActive(!locationFilterActive)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
-                    locationFilterActive
-                      ? 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40'
-                      : 'bg-stone-800 text-stone-400 border-stone-700'
-                  }`}
-                  title="Toggle delivery radius filtering"
-                >
-                  {locationFilterActive ? '✓ Delivery Filter: ON' : 'Show All India'}
+                  <span>{detectingGps ? 'Locating...' : 'Detect GPS'}</span>
                 </button>
               </div>
             </div>
@@ -236,14 +312,9 @@ export default function HomePage() {
               {POPULAR_INDIAN_LOCATION_HUBS.map(hub => (
                 <button
                   key={hub.name}
-                  onClick={() => {
-                    setCustomerLat(hub.latitude);
-                    setCustomerLng(hub.longitude);
-                    setLocationLabel(`${hub.name} (${hub.pincode})`);
-                    setLocationFilterActive(true);
-                  }}
+                  onClick={() => handleSelectHub(hub)}
                   className={`px-2.5 py-1 rounded-lg whitespace-nowrap font-semibold transition-all ${
-                    locationLabel.includes(hub.name)
+                    locationLabel.includes(hub.name.split(',')[0])
                       ? 'bg-amber-500 text-stone-950 font-bold'
                       : 'bg-stone-800 hover:bg-stone-700 text-stone-300'
                   }`}
@@ -251,19 +322,6 @@ export default function HomePage() {
                   {hub.name.split(',')[0]}
                 </button>
               ))}
-              <button
-                onClick={() => {
-                  setLocationFilterActive(false);
-                  setLocationLabel('All India (Browsing all kitchens)');
-                }}
-                className={`px-2.5 py-1 rounded-lg whitespace-nowrap font-semibold transition-all ${
-                  !locationFilterActive
-                    ? 'bg-orange-500 text-white font-bold'
-                    : 'bg-stone-800 hover:bg-stone-700 text-stone-400'
-                }`}
-              >
-                All India
-              </button>
             </div>
 
             {gpsError && (
@@ -271,8 +329,8 @@ export default function HomePage() {
             )}
 
             <div className="text-[11px] text-stone-400 text-left pt-0.5 flex items-center justify-between">
-              <span>Only kitchens within self-delivery range ({locationFilterActive ? 'Active' : 'Off'}) are shown.</span>
-              <span className="text-amber-400 font-bold">Free Haversine Map Engine</span>
+              <span>Strict Rule: Only kitchens that self-deliver to your pinpoint are visible.</span>
+              <span className="text-emerald-400 font-bold">Haversine Pinpoint Math</span>
             </div>
           </div>
 
@@ -337,14 +395,59 @@ export default function HomePage() {
           </div>
         </div>
 
+        {/* Location Access Prompt Banner (When GPS access is not yet provided) */}
+        {customerLat === null && !loading && (
+          <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-900 border border-amber-300 flex items-center justify-center shrink-0">
+                  <Crosshair className="w-6 h-6 animate-pulse text-orange-600" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base sm:text-lg text-stone-900">
+                    {detectingGps ? 'Detecting Your Device GPS Location...' : 'Please Allow GPS Location Access'}
+                  </h3>
+                  <p className="text-xs text-stone-600 mt-1 max-w-xl leading-relaxed">
+                    <strong>The Cloud Kitchen</strong> strictly shows kitchens that self-deliver to your exact doorstep. Please allow device location access, or select your neighborhood below to discover kitchens delivering to you.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={requestDeviceGPS}
+                disabled={detectingGps}
+                className="px-5 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:bg-stone-400 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 shrink-0"
+              >
+                <Crosshair className={`w-4 h-4 ${detectingGps ? 'animate-spin' : ''}`} />
+                <span>{detectingGps ? 'Pinpointing GPS...' : 'Allow GPS Location'}</span>
+              </button>
+            </div>
+
+            <div className="pt-3 border-t border-amber-200/80 flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-bold text-stone-700">Or pick a neighborhood hub:</span>
+              {POPULAR_INDIAN_LOCATION_HUBS.map(hub => (
+                <button
+                  key={hub.name}
+                  onClick={() => handleSelectHub(hub)}
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 font-bold border border-stone-300 text-xs shadow-2xs transition-all"
+                >
+                  📍 {hub.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Kitchens Grid Header */}
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-stone-900">
-              Kitchens Near You ({filteredKitchens.length})
+              Kitchens Delivering To You ({filteredKitchens.length})
             </h2>
             <p className="text-xs text-stone-500">
-              Cooked fresh to order · Direct WhatsApp / Call available with the chef
+              {customerLat !== null
+                ? `Showing cloud kitchens within their self-delivery reach of ${locationLabel}`
+                : 'Showing active registered cloud kitchens'}
             </p>
           </div>
 
@@ -372,34 +475,30 @@ export default function HomePage() {
           <div className="text-center py-16 bg-white rounded-3xl border border-stone-200 p-8 space-y-4">
             <AlertCircle className="w-12 h-12 text-stone-400 mx-auto" />
             <h3 className="text-lg font-bold text-stone-800">
-              {locationFilterActive ? 'No Kitchens Delivering To Your Location' : 'No matching cloud kitchens found'}
+              No Cloud Kitchens Delivering to Your Location
             </h3>
-            <p className="text-xs text-stone-500 max-w-md mx-auto">
-              {locationFilterActive
-                ? `Currently no cloud kitchens are within self-delivery range of ${locationLabel}. Kitchens outside their delivery zone remain hidden to prevent order cancellations.`
-                : 'Try adjusting your search keywords, clear filters, or browse our full verified directory.'}
+            <p className="text-xs text-stone-500 max-w-md mx-auto leading-relaxed">
+              You are at <strong>{locationLabel}</strong>. There are currently no registered cloud kitchens whose self-delivery radius reaches this exact location. Kitchens outside their delivery reach are hidden to prevent cold or unserviceable food deliveries.
             </p>
-            <div className="flex items-center justify-center gap-2">
-              {locationFilterActive && (
-                <button
-                  onClick={() => {
-                    setLocationFilterActive(false);
-                    setLocationLabel('All India (Browsing all kitchens)');
-                  }}
-                  className="px-4 py-2 bg-orange-600 text-white rounded-xl text-xs font-bold hover:bg-orange-700 shadow-sm"
-                >
-                  Show Kitchens Everywhere
-                </button>
-              )}
+            <div className="pt-2 flex flex-col items-center gap-3">
+              <span className="text-xs text-stone-500 font-semibold">Test another neighborhood hub:</span>
+              <div className="flex flex-wrap justify-center gap-2 text-xs max-w-lg">
+                {POPULAR_INDIAN_LOCATION_HUBS.map(hub => (
+                  <button
+                    key={hub.name}
+                    onClick={() => handleSelectHub(hub)}
+                    className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold border border-stone-300 transition-all"
+                  >
+                    📍 {hub.name.split(',')[0]}
+                  </button>
+                ))}
+              </div>
               <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedCategory('All');
-                  setVegOnlyFilter(false);
-                }}
-                className="px-4 py-2 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800"
+                onClick={requestDeviceGPS}
+                className="mt-3 px-4 py-2 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800 inline-flex items-center gap-1.5 shadow-sm"
               >
-                Reset Filters
+                <Crosshair className="w-3.5 h-3.5" />
+                <span>Re-detect GPS Location</span>
               </button>
             </div>
           </div>
@@ -432,9 +531,9 @@ export default function HomePage() {
 
                     {/* Pinpoint Delivery Distance Badge */}
                     {kitchen.distanceKm !== undefined && (
-                      <div className="flex items-center gap-1 bg-slate-900/90 text-white backdrop-blur-md px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-white/20">
+                      <div className="flex items-center gap-1.5 bg-slate-950/95 text-white backdrop-blur-md px-2.5 py-1 rounded-full text-[10px] font-extrabold border border-white/25 shadow-md">
                         <Navigation className="w-3 h-3 text-sky-400" />
-                        <span>{kitchen.distanceKm} km away · Delivers here</span>
+                        <span>{formatDistance(kitchen.distanceKm)} away · Delivers here</span>
                       </div>
                     )}
                   </div>
@@ -499,6 +598,31 @@ export default function HomePage() {
                   <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">
                     {kitchen.description}
                   </p>
+
+                  {/* Delivery Radius & Maps Route */}
+                  <div className="flex items-center justify-between gap-2 pt-1 text-[11px]">
+                    <span className="text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-bold">
+                      🛵 Delivers up to {kitchen.deliveryRadiusKm || 5} km
+                    </span>
+                    {customerLat !== null && customerLng !== null && (
+                      <a
+                        href={getGoogleMapsDirectionsUrl(
+                          customerLat,
+                          customerLng,
+                          kitchen.latitude || 28.6139,
+                          kitchen.longitude || 77.2090
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={e => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200 text-[10px]"
+                        title="Open turn-by-turn route in Google Maps"
+                      >
+                        <span>Maps Route</span>
+                        <ExternalLink className="w-2.5 h-2.5" />
+                      </a>
+                    )}
+                  </div>
 
                   {/* Cuisine Tags */}
                   <div className="flex flex-wrap gap-1.5 pt-1">
