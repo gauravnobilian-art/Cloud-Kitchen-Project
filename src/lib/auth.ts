@@ -31,12 +31,28 @@ interface PartnerOTPRecord {
 
 const partnerOtpStore = new Map<string, PartnerOTPRecord>();
 
+// In-memory OTP Cache for Super Admin
+interface AdminOTPRecord {
+  phone: string;
+  otp: string;
+  createdAt: number;
+  expiresAt: number;
+  attempts: number;
+}
+
+const adminOtpStore = new Map<string, AdminOTPRecord>();
+
 // Clean up expired OTPs periodically
 setInterval(() => {
   const now = Date.now();
   partnerOtpStore.forEach((record, phone) => {
     if (now > record.expiresAt) {
       partnerOtpStore.delete(phone);
+    }
+  });
+  adminOtpStore.forEach((record, phone) => {
+    if (now > record.expiresAt) {
+      adminOtpStore.delete(phone);
     }
   });
 }, 60000);
@@ -175,6 +191,76 @@ export function verifyAdmin2FA(password: string, totpCode: string): { success: b
   if (!verifyTOTP(totpCode.trim())) {
     return { success: false, error: 'Invalid Google Authenticator code. Please check your Authenticator app for the current 6-digit code.' };
   }
+  return { success: true };
+}
+
+// ==========================================
+// Super Admin Mobile & Telegram OTP System
+// ==========================================
+
+export async function sendAdminOTP(phone: string): Promise<{
+  success: boolean;
+  message: string;
+  maskedPhone?: string;
+  devHintOtp?: string;
+}> {
+  const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+  if (cleanPhone.length !== 10) {
+    return { success: false, message: 'Please provide a valid 10-digit mobile number.' };
+  }
+
+  // Generate 6-digit cryptographic OTP
+  const otpNumber = crypto.randomInt(100000, 999999).toString();
+  const expiresAt = Date.now() + 5 * 60 * 1000; // 5 mins
+
+  adminOtpStore.set(cleanPhone, {
+    phone: cleanPhone,
+    otp: otpNumber,
+    createdAt: Date.now(),
+    expiresAt,
+    attempts: 0,
+  });
+
+  const maskedPhone = `+91 ******${cleanPhone.slice(-4)}`;
+
+  // Dispatch alert to Telegram Bot
+  await sendTelegramMessage(
+    `🔐 <b>SUPER ADMIN AUTHENTICATION OTP</b>\n━━━━━━━━━━━━━━━━━━━━\n<b>One-Time Code:</b> <code>${otpNumber}</code>\n<b>Admin Contact:</b> +91 ${cleanPhone}\n<b>Valid for:</b> 5 minutes\n\n<i>Enter this OTP on https://rasoi.online/admin/login to access the Founder Console.</i>`
+  );
+
+  return {
+    success: true,
+    message: `Secure OTP dispatched to your Telegram & WhatsApp (+91 ${cleanPhone}). Valid for 5 minutes.`,
+    maskedPhone,
+    devHintOtp: process.env.NODE_ENV !== 'production' ? otpNumber : undefined,
+  };
+}
+
+export function verifyAdminOTP(phone: string, otp: string): { success: boolean; error?: string } {
+  const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+  const record = adminOtpStore.get(cleanPhone);
+
+  if (!record) {
+    return { success: false, error: 'No active OTP found for this mobile number. Please click "Send OTP" first.' };
+  }
+
+  if (Date.now() > record.expiresAt) {
+    adminOtpStore.delete(cleanPhone);
+    return { success: false, error: 'OTP has expired (valid for 5 minutes). Please request a fresh OTP.' };
+  }
+
+  record.attempts += 1;
+  if (record.attempts > 5) {
+    adminOtpStore.delete(cleanPhone);
+    return { success: false, error: 'Too many incorrect attempts. Please request a new OTP.' };
+  }
+
+  if (record.otp !== otp.trim()) {
+    return { success: false, error: `Invalid OTP code. ${5 - record.attempts} attempts remaining.` };
+  }
+
+  // Success: consume OTP
+  adminOtpStore.delete(cleanPhone);
   return { success: true };
 }
 

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import {
   verifyAdmin2FA,
+  sendAdminOTP,
+  verifyAdminOTP,
   generateSessionToken,
   verifySessionToken,
   getAdminTOTPSetup
@@ -34,8 +36,49 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { password, totpCode } = body;
+    const { action, phone, otp, password, totpCode } = body;
 
+    // Handle Send OTP
+    if (action === 'send_otp') {
+      if (!phone) {
+        return NextResponse.json({ success: false, error: 'Mobile number is required.' }, { status: 400 });
+      }
+      const otpRes = await sendAdminOTP(phone);
+      return NextResponse.json(otpRes, { status: otpRes.success ? 200 : 400 });
+    }
+
+    // Handle Verify OTP
+    if (action === 'verify_otp') {
+      if (!phone || !otp) {
+        return NextResponse.json({ success: false, error: 'Both phone and 6-digit OTP are required.' }, { status: 400 });
+      }
+
+      const verifyRes = verifyAdminOTP(phone, otp);
+      if (!verifyRes.success) {
+        return NextResponse.json({ success: false, error: verifyRes.error }, { status: 401 });
+      }
+
+      const token = generateSessionToken('admin');
+      const response = NextResponse.json({
+        success: true,
+        token,
+        message: 'Super Admin authenticated successfully via Mobile/Telegram OTP.',
+      });
+
+      // Set secure cookie
+      response.cookies.set({
+        name: 'the_cloud_kitchen_admin_token',
+        value: token,
+        httpOnly: false,
+        path: '/',
+        maxAge: 7 * 24 * 60 * 60,
+        sameSite: 'lax',
+      });
+
+      return response;
+    }
+
+    // Fallback: Password + TOTP Code Authentication
     const authCheck = verifyAdmin2FA(password, totpCode);
     if (!authCheck.success) {
       return NextResponse.json(

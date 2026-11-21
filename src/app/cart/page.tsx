@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -15,7 +15,8 @@ import {
   QrCode,
   ArrowRight,
   CheckCircle2,
-  Scale
+  Scale,
+  MessageCircle
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 
@@ -30,6 +31,20 @@ export default function CartPage() {
   const [legalConsentAccepted, setLegalConsentAccepted] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [kitchenPhone, setKitchenPhone] = useState<string>('');
+
+  useEffect(() => {
+    if (kitchenId) {
+      fetch(`/api/kitchens/${kitchenId}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.success && data.data?.phone) {
+            setKitchenPhone(data.data.phone);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [kitchenId]);
 
   if (cart.length === 0) {
     return (
@@ -55,6 +70,47 @@ export default function CartPage() {
   const deliveryFee = 0; // Free delivery platform feature
   const platformFee = 0; // 0% commission / zero platform fee
   const grandTotal = subtotal + deliveryFee + platformFee;
+
+  const handleOrderViaWhatsApp = async () => {
+    if (!customerName.trim() || !customerPhone.trim() || !deliveryAddress.trim()) {
+      setErrorMsg('Please enter your full Name, Contact Phone, and complete Delivery Address above.');
+      return;
+    }
+
+    const itemsText = cart.map(i => `• ${i.quantity}x ${i.name} (₹${i.price * i.quantity})`).join('\n');
+    const msg = `*NEW FOOD ORDER FOR ${kitchenName?.toUpperCase() || 'KITCHEN'}* 🍲\n━━━━━━━━━━━━━━━━━━━━\n*Customer Details:*\n• Name: ${customerName}\n• Phone: +91 ${customerPhone}\n• Address: ${deliveryAddress}\n━━━━━━━━━━━━━━━━━━━━\n*Dishes Ordered:*\n${itemsText}\n━━━━━━━━━━━━━━━━━━━━\n*Grand Total:* ₹${grandTotal} (${paymentMethod})\n\n_Please confirm this order and share your UPI payment QR code._`;
+
+    // Also register order in the platform DB so it appears on the kitchen's live KDS
+    try {
+      await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kitchenId,
+          kitchenName: kitchenName || 'Cloud Kitchen',
+          customerName,
+          customerPhone,
+          deliveryAddress,
+          paymentMethod,
+          items: cart.map(i => ({
+            menuItemId: i.id,
+            name: i.name,
+            price: i.price,
+            quantity: i.quantity,
+            isVeg: i.isVeg,
+          })),
+          grandTotal,
+        }),
+      });
+    } catch {
+      // Continue
+    }
+
+    const targetPhone = (kitchenPhone || '9876543210').replace(/\D/g, '').slice(-10);
+    window.open(`https://wa.me/91${targetPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    clearCart();
+    router.push('/');
+  };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -288,6 +344,23 @@ export default function CartPage() {
                     <ArrowRight className="w-4 h-4 text-orange-400" />
                   </>
                 )}
+              </button>
+
+              <div className="relative flex py-1 items-center">
+                <div className="grow border-t border-stone-200"></div>
+                <span className="shrink mx-3 text-[10px] font-extrabold text-stone-400 uppercase tracking-wider">
+                  OR INSTANT DIRECT
+                </span>
+                <div className="grow border-t border-stone-200"></div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleOrderViaWhatsApp}
+                className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 hover:scale-[1.01] cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4 fill-white" />
+                <span>Order Directly on WhatsApp (0% Commission)</span>
               </button>
             </form>
           </div>

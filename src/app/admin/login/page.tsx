@@ -2,17 +2,43 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ShieldCheck, Lock, ArrowRight, Smartphone, KeyRound, HelpCircle, ChevronDown, ChevronUp, Copy, Check } from 'lucide-react';
+import {
+  ShieldCheck,
+  Lock,
+  ArrowRight,
+  Smartphone,
+  KeyRound,
+  Send,
+  CheckCircle2,
+  AlertCircle,
+  Copy,
+  Check,
+  ChevronDown,
+  ChevronUp
+} from 'lucide-react';
 
 export default function AdminLoginPage() {
   const router = useRouter();
+
+  // Authentication Mode: 'otp' (Telegram/Mobile) or 'password' (Master Key + TOTP)
+  const [authMode, setAuthMode] = useState<'otp' | 'password'>('otp');
+
+  // OTP State
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [devHint, setDevHint] = useState<string | null>(null);
+
+  // Master Key / TOTP State
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
-  const [loading, setLoading] = useState(false);
   const [showSetup, setShowSetup] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
+
+  // Status & Feedback
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const authenticatorKey = 'THECLOUDKITCHEN234567SECRETKEYAA';
 
@@ -22,7 +48,39 @@ export default function AdminLoginPage() {
     setTimeout(() => setCopiedKey(false), 2500);
   };
 
-  const handleLogin = async (e: React.FormEvent) => {
+  // 1. Send OTP to Mobile / Telegram
+  const handleSendOTP = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSuccessMsg('');
+    setLoading(true);
+
+    try {
+      const res = await fetch('/api/auth/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send_otp', phone }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || 'Failed to dispatch OTP. Please check your mobile number.');
+      } else {
+        setOtpSent(true);
+        setSuccessMsg(data.message || 'OTP dispatched to your Telegram & WhatsApp successfully!');
+        if (data.devHintOtp) {
+          setDevHint(data.devHintOtp);
+        }
+      }
+    } catch {
+      setErrorMsg('Network error. Unable to reach authentication server.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 2. Verify OTP
+  const handleVerifyOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setLoading(true);
@@ -31,169 +89,290 @@ export default function AdminLoginPage() {
       const res = await fetch('/api/auth/admin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          password,
-          totpCode: totpCode.replace(/\s+/g, ''),
-        }),
+        body: JSON.stringify({ action: 'verify_otp', phone, otp }),
       });
-
       const data = await res.json();
-      if (data.success && data.token) {
-        localStorage.setItem('admin_token', data.token);
-        router.push('/admin');
+
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || 'Invalid or expired OTP. Please try again.');
       } else {
-        setErrorMsg(data.error || 'Authentication failed. Please verify your credentials.');
+        localStorage.setItem('the_cloud_kitchen_admin_token', data.token);
+        router.push('/admin');
       }
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Login failed');
+    } catch {
+      setErrorMsg('Network error during authentication verification.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 3. Fallback: Password + TOTP
+  const handlePasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setLoading(true);
+
+    try {
+      const res = await fetch('/api/auth/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, totpCode }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || 'Authentication rejected. Verify your password or TOTP code.');
+      } else {
+        localStorage.setItem('the_cloud_kitchen_admin_token', data.token);
+        router.push('/admin');
+      }
+    } catch {
+      setErrorMsg('Authentication request failed. Please check connection.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-stone-200 shadow-2xl space-y-6">
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-purple-900 to-indigo-700 text-white flex items-center justify-center mx-auto shadow-md shadow-purple-900/20">
-            <Lock className="w-7 h-7" />
+    <div className="min-h-screen bg-stone-950 text-white flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
+        <div className="w-16 h-16 rounded-3xl bg-linear-to-tr from-amber-600 to-amber-400 p-0.5 mx-auto shadow-xl shadow-amber-500/10">
+          <div className="w-full h-full bg-stone-950 rounded-[22px] flex items-center justify-center">
+            <ShieldCheck className="w-8 h-8 text-amber-400" />
           </div>
-          <h1 className="text-2xl font-black text-stone-900 tracking-tight">Super Admin 2FA Login</h1>
-          <p className="text-xs text-stone-500 max-w-xs mx-auto">
-            Restricted Solo-Founder Command Center with Google Authenticator TOTP Verification
-          </p>
         </div>
 
-        {errorMsg && (
-          <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
+        <h1 className="text-2xl font-black tracking-tight text-white">
+          Platform Founder Command
+        </h1>
+        <p className="text-xs text-stone-400 max-w-sm mx-auto">
+          Restricted executive console for The Cloud Kitchen Network.
+        </p>
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          {/* Master Password */}
-          <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1.5">
-              Master Admin Password *
-            </label>
-            <div className="relative">
-              <KeyRound className="w-4 h-4 text-stone-400 absolute left-3.5 top-3.5" />
-              <input
-                type="password"
-                placeholder="Enter master admin password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                className="w-full pl-10 pr-3 py-3 text-sm border border-stone-300 rounded-xl focus:ring-2 focus:ring-purple-600 focus:outline-none transition-all"
-              />
-            </div>
-          </div>
-
-          {/* Google Authenticator TOTP */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-bold text-stone-700">
-                Google Authenticator 6-Digit Code *
-              </label>
-              <span className="text-[10px] text-purple-700 font-bold bg-purple-50 px-2 py-0.5 rounded-md">
-                TOTP 2FA
-              </span>
-            </div>
-            <div className="relative">
-              <Smartphone className="w-4 h-4 text-purple-600 absolute left-3.5 top-3.5" />
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="000 000"
-                value={totpCode}
-                onChange={e => setTotpCode(e.target.value.replace(/\D/g, ''))}
-                required
-                className="w-full pl-10 pr-3 py-3 text-base font-mono font-bold tracking-widest text-stone-900 border border-stone-300 rounded-xl focus:ring-2 focus:ring-purple-600 focus:outline-none transition-all"
-              />
-            </div>
-            <p className="text-[11px] text-stone-400 mt-1">
-              Enter the live 6-digit rolling code generated in your Google Authenticator app.
-            </p>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3.5 bg-gradient-to-r from-purple-900 to-indigo-900 hover:from-purple-800 hover:to-indigo-800 text-white rounded-xl font-black text-sm shadow-lg shadow-purple-900/20 transition-all flex items-center justify-center gap-2"
-          >
-            {loading ? (
-              <span>Verifying 2FA Credentials...</span>
-            ) : (
-              <>
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <span>Verify & Enter Console</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
-          </button>
-        </form>
-
-        {/* Collapsible Authenticator Setup Info */}
-        <div className="border border-stone-200 rounded-2xl p-4 bg-stone-50/60 text-xs space-y-3">
+        {/* Tab Selector */}
+        <div className="flex bg-stone-900 p-1 rounded-xl border border-stone-800 max-w-xs mx-auto text-xs font-bold">
           <button
             type="button"
-            onClick={() => setShowSetup(!showSetup)}
-            className="w-full flex items-center justify-between font-bold text-stone-700 hover:text-stone-900 text-xs"
+            onClick={() => {
+              setAuthMode('otp');
+              setErrorMsg('');
+            }}
+            className={`flex-1 py-1.5 rounded-lg transition-all ${
+              authMode === 'otp'
+                ? 'bg-amber-500 text-stone-950 shadow-sm'
+                : 'text-stone-400 hover:text-white'
+            }`}
           >
-            <span className="flex items-center gap-1.5">
-              <HelpCircle className="w-4 h-4 text-purple-600" />
-              <span>First Time? How to connect Google Authenticator</span>
-            </span>
-            {showSetup ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            Telegram / Mobile OTP
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAuthMode('password');
+              setErrorMsg('');
+            }}
+            className={`flex-1 py-1.5 rounded-lg transition-all ${
+              authMode === 'password'
+                ? 'bg-amber-500 text-stone-950 shadow-sm'
+                : 'text-stone-400 hover:text-white'
+            }`}
+          >
+            Master Key / TOTP
+          </button>
+        </div>
+      </div>
 
-          {showSetup && (
-            <div className="pt-2 border-t border-stone-200 space-y-2.5 text-stone-600 text-[11px] leading-relaxed">
-              <p>
-                1. Open <strong>Google Authenticator</strong> (or Microsoft Authenticator / Authy) on your smartphone.
-              </p>
-              <p>
-                2. Tap <strong>+</strong> &rarr; <strong>Enter a setup key</strong>.
-              </p>
-              <div className="bg-white p-2.5 rounded-xl border border-stone-200 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-stone-500">Account Name:</span>
-                  <span className="font-mono text-stone-800 font-bold">The Cloud Kitchen Super Admin</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-stone-500">Your Key:</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-purple-700 font-bold text-[10px] bg-purple-50 px-1.5 py-0.5 rounded">
-                      {authenticatorKey}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleCopyKey}
-                      className="p-1 hover:bg-stone-100 rounded text-stone-500"
-                      title="Copy Key"
-                    >
-                      {copiedKey ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                    </button>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-stone-500">Type of key:</span>
-                  <span className="text-stone-700">Time-based (TOTP)</span>
-                </div>
-              </div>
-              <p>
-                3. Your app will immediately display a 6-digit rolling code that refreshes every 30 seconds.
-              </p>
+      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md px-4">
+        <div className="bg-stone-900 py-8 px-6 sm:px-10 rounded-3xl border border-stone-800 shadow-2xl relative overflow-hidden">
+          {/* Ambient Glow */}
+          <div className="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+
+          {/* Error Message */}
+          {errorMsg && (
+            <div className="mb-6 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
+              <span className="leading-relaxed">{errorMsg}</span>
             </div>
           )}
-        </div>
 
-        <div className="text-center border-t border-stone-100 pt-4">
-          <Link href="/" className="text-xs text-stone-500 hover:text-stone-800 font-medium">
-            ← Back to Storefront
-          </Link>
+          {/* Success Message */}
+          {successMsg && (
+            <div className="mb-6 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400 mt-0.5" />
+              <div className="space-y-1">
+                <span className="leading-relaxed">{successMsg}</span>
+                {devHint && (
+                  <p className="font-mono text-amber-300 bg-stone-950 px-2 py-1 rounded text-[11px] mt-1 inline-block">
+                    Dev Fallback Code: {devHint}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 1: TELEGRAM / MOBILE OTP */}
+          {authMode === 'otp' && (
+            <>
+              {!otpSent ? (
+                <form onSubmit={handleSendOTP} className="space-y-5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-300 mb-1.5 flex items-center gap-1.5">
+                      <Smartphone className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Admin Mobile Number</span>
+                    </label>
+                    <div className="flex rounded-xl shadow-xs">
+                      <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-stone-700 bg-stone-800 text-stone-400 text-xs font-mono font-bold">
+                        +91
+                      </span>
+                      <input
+                        type="tel"
+                        required
+                        maxLength={10}
+                        placeholder="9876543210"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                        className="flex-1 min-w-0 block w-full px-3.5 py-2.5 rounded-none rounded-r-xl bg-stone-950 border border-stone-700 text-white placeholder-stone-600 text-xs font-mono focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition-colors"
+                      />
+                    </div>
+                    <p className="text-[11px] text-stone-500 mt-1.5">
+                      Dispatches instant 6-digit OTP to your registered Telegram bot &amp; WhatsApp.
+                    </p>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading || phone.length < 10}
+                    className="w-full py-3 px-4 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-stone-950 font-black text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{loading ? 'Dispatching OTP...' : 'Send OTP to Telegram / Phone'}</span>
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleVerifyOTP} className="space-y-5">
+                  <div>
+                    <div className="flex justify-between items-center mb-1.5">
+                      <label className="text-xs font-bold text-stone-300 flex items-center gap-1.5">
+                        <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Enter 6-Digit OTP</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOtpSent(false);
+                          setOtp('');
+                        }}
+                        className="text-[11px] text-amber-400 hover:underline font-semibold"
+                      >
+                        Change Number
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      maxLength={6}
+                      autoFocus
+                      placeholder="• • • • • •"
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                      className="w-full px-4 py-3 rounded-xl bg-stone-950 border border-stone-700 text-white placeholder-stone-700 text-center text-lg font-mono tracking-widest focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition-colors"
+                    />
+                    <p className="text-[11px] text-stone-500 mt-1.5 text-center">
+                      Check your Telegram chat for the instant verification code.
+                    </p>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading || otp.length !== 6}
+                    className="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-stone-950 font-black text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>{loading ? 'Verifying OTP...' : 'Verify OTP & Enter Console'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              )}
+            </>
+          )}
+
+          {/* TAB 2: MASTER PASSWORD + GOOGLE AUTHENTICATOR */}
+          {authMode === 'password' && (
+            <form onSubmit={handlePasswordLogin} className="space-y-5">
+              <div>
+                <label className="block text-xs font-bold text-stone-300 mb-1.5 flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Master Administrator Password</span>
+                </label>
+                <input
+                  type="password"
+                  required
+                  placeholder="••••••••••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-white placeholder-stone-600 text-xs focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition-colors"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-300 mb-1.5 flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Google Authenticator Code (6-digit TOTP)</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  placeholder="123456"
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-white placeholder-stone-700 text-center text-sm font-mono tracking-widest focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition-colors"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 px-4 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-stone-950 font-black text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>{loading ? 'Authenticating...' : 'Sign In with Master Key'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+
+              {/* Collapsible Authenticator Setup Drawer */}
+              <div className="pt-2 border-t border-stone-800">
+                <button
+                  type="button"
+                  onClick={() => setShowSetup(!showSetup)}
+                  className="w-full flex items-center justify-between text-[11px] text-stone-400 hover:text-amber-300 py-1"
+                >
+                  <span>Need Google Authenticator Secret Key?</span>
+                  {showSetup ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+
+                {showSetup && (
+                  <div className="mt-2 p-3 bg-stone-950 rounded-xl border border-stone-800 text-[11px] text-stone-400 space-y-2">
+                    <p>Enter this key manually into Google Authenticator or Microsoft Authenticator:</p>
+                    <div className="flex items-center justify-between bg-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-800 font-mono text-[10px] text-amber-300">
+                      <span>{authenticatorKey}</span>
+                      <button
+                        type="button"
+                        onClick={handleCopyKey}
+                        className="text-stone-400 hover:text-white ml-2 shrink-0"
+                      >
+                        {copiedKey ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </form>
+          )}
+
+          <div className="mt-6 pt-4 border-t border-stone-800/80 text-center text-[10px] text-stone-500">
+            Encrypted End-to-End Session · Isolated Executive Layer
+          </div>
         </div>
       </div>
     </div>

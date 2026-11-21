@@ -141,18 +141,13 @@ export default function Footer() {
             </p>
           </div>
 
-          {/* Bottom Copyright & Discreet Staff Link */}
+          {/* Bottom Copyright */}
           <div className="border-t border-stone-800 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-3">
             <p>© {new Date().getFullYear()} The Cloud Kitchen. Built for Indian Food Entrepreneurs.</p>
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1">
                 Crafted with <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> in New Delhi, India
               </span>
-              <span className="text-stone-700">·</span>
-              <Link href="/admin/login" className="text-stone-600 hover:text-stone-400 flex items-center gap-1" title="Restricted Staff Desk">
-                <Lock className="w-3 h-3" />
-                <span>Console</span>
-              </Link>
             </div>
           </div>
         </div>

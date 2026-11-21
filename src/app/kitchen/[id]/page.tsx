@@ -21,11 +21,14 @@ import {
   Sparkles,
   ExternalLink,
   Navigation,
-  Building2
+  Building2,
+  MessageCircle,
+  Share2
 } from 'lucide-react';
 import { Kitchen, MenuItem } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { getGoogleMapsPinUrl, getGoogleMapsDirectionsUrl, isWithinDeliveryRadius, formatDistance } from '@/lib/location';
+import { CUSTOMER_DOMAIN } from '@/lib/domains';
 
 export default function KitchenStorefrontPage() {
   const params = useParams();
@@ -253,6 +256,28 @@ export default function KitchenStorefrontPage() {
               <Phone className="w-3.5 h-3.5 text-sky-400" />
               <span>{kitchen.phone}</span>
             </div>
+
+            <a
+              href={`https://wa.me/91${kitchen.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Hi ${kitchen.name}, I found your kitchen on The Cloud Kitchen and would like to order fresh food!`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs text-emerald-300 hover:text-white bg-emerald-950/80 hover:bg-emerald-900 px-3 py-1 rounded-lg border border-emerald-500/40 font-bold transition-colors"
+            >
+              <MessageCircle className="w-3.5 h-3.5 fill-emerald-400 text-emerald-950" />
+              <span>Chat on WhatsApp</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => {
+                const shareText = `Order delicious, fresh homemade food from ${kitchen.name} on The Cloud Kitchen! View menu: https://${CUSTOMER_DOMAIN}/kitchen/${kitchen.id}`;
+                window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
+              }}
+              className="inline-flex items-center gap-1.5 text-xs text-stone-300 hover:text-white bg-stone-800/80 hover:bg-stone-700 px-3 py-1 rounded-lg border border-stone-600 font-bold transition-colors cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5 text-amber-400" />
+              <span>Share Menu</span>
+            </button>
           </div>
         </div>
       </div>

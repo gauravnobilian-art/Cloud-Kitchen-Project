@@ -31,11 +31,20 @@ import {
   Navigation,
   Crosshair,
   Building2,
-  ExternalLink
+  ExternalLink,
+  Printer,
+  Receipt,
+  Users,
+  Share2,
+  Download,
+  MessageCircle,
+  Copy,
+  Check,
+  Sparkles
 } from 'lucide-react';
 import { Kitchen, MenuItem, Order } from '@/types';
 import { getGoogleMapsPinUrl, getFreeOpenStreetMapEmbedUrl } from '@/lib/location';
-import { getCustomerUrl } from '@/lib/domains';
+import { getCustomerUrl, CUSTOMER_DOMAIN } from '@/lib/domains';
 
 export default function KitchenDashboardPage() {
   const router = useRouter();
@@ -45,7 +54,55 @@ export default function KitchenDashboardPage() {
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [activeTab, setActiveTab] = useState<'orders' | 'menu' | 'ranking' | 'subscription' | 'delivery'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'menu' | 'marketing' | 'customers' | 'ranking' | 'subscription' | 'delivery'>('orders');
+
+  // KOT & Printing State
+  const [selectedKotOrder, setSelectedKotOrder] = useState<Order | null>(null);
+
+  // Marketing & QR Standee State
+  const [copiedMenuLink, setCopiedMenuLink] = useState(false);
+  const [standeeSize, setStandeeSize] = useState<'standee' | 'sticker'>('standee');
+
+  // Customer CRM & WhatsApp Broadcast State
+  const [broadcastSpecial, setBroadcastSpecial] = useState('🔥 Today\'s Fresh Special: Authentic Homestyle Thali at ₹199! Freshly cooked, delivered hot to your doorstep. Reply to order!');
+  const [broadcastSuccess, setBroadcastSuccess] = useState(false);
+
+  // Derive unique customer CRM profiles
+  const customerProfiles = React.useMemo(() => {
+    interface CustomerCRM {
+      phone: string;
+      name: string;
+      address: string;
+      orderCount: number;
+      totalSpent: number;
+      lastOrderDate: string;
+    }
+    const map = new Map<string, CustomerCRM>();
+    orders.forEach(order => {
+      const cleanPhone = order.customerPhone.replace(/\D/g, '').slice(-10);
+      if (!cleanPhone) return;
+      const existing = map.get(cleanPhone);
+      if (existing) {
+        existing.orderCount += 1;
+        existing.totalSpent += order.grandTotal;
+        if (new Date(order.createdAt) > new Date(existing.lastOrderDate)) {
+          existing.lastOrderDate = order.createdAt;
+          existing.address = order.deliveryAddress;
+          existing.name = order.customerName || existing.name;
+        }
+      } else {
+        map.set(cleanPhone, {
+          phone: cleanPhone,
+          name: order.customerName || 'Loyal Customer',
+          address: order.deliveryAddress,
+          orderCount: 1,
+          totalSpent: order.grandTotal,
+          lastOrderDate: order.createdAt,
+        });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => b.totalSpent - a.totalSpent);
+  }, [orders]);
 
   // Self-Delivery & Pinpoint Location State
   const [kitchenLat, setKitchenLat] = useState<number>(28.6083);
@@ -573,22 +630,22 @@ export default function KitchenDashboardPage() {
       </div>
 
       {/* Tabs Bar */}
-      <div className="flex items-center gap-2 border-b border-stone-200 pb-2">
+      <div className="flex items-center gap-2 border-b border-stone-200 pb-2 overflow-x-auto scrollbar-none">
         <button
           onClick={() => setActiveTab('orders')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
             activeTab === 'orders'
               ? 'bg-stone-900 text-white shadow-xs'
               : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
           }`}
         >
           <UtensilsCrossed className="w-4 h-4" />
-          <span>Kitchen Orders Stream ({orders.length})</span>
+          <span>Orders Stream ({orders.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab('menu')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
             activeTab === 'menu'
               ? 'bg-stone-900 text-white shadow-xs'
               : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
@@ -599,20 +656,44 @@ export default function KitchenDashboardPage() {
         </button>
 
         <button
-          onClick={() => setActiveTab('ranking')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-            activeTab === 'ranking'
+          onClick={() => setActiveTab('marketing')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+            activeTab === 'marketing'
               ? 'bg-stone-900 text-white shadow-xs'
               : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
           }`}
         >
-          <Award className="w-4 h-4" />
-          <span>Karma & Ranking Breakdown</span>
+          <QrCode className="w-4 h-4 text-orange-500" />
+          <span>QR Standee &amp; Marketing</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('customers')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+            activeTab === 'customers'
+              ? 'bg-stone-900 text-white shadow-xs'
+              : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+          }`}
+        >
+          <Users className="w-4 h-4 text-emerald-600" />
+          <span>Customer Book ({customerProfiles.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('delivery')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+            activeTab === 'delivery'
+              ? 'bg-stone-900 text-white shadow-xs'
+              : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+          }`}
+        >
+          <Navigation className="w-4 h-4 text-orange-600" />
+          <span>Delivery Radius</span>
         </button>
 
         <button
           onClick={() => setActiveTab('subscription')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
             activeTab === 'subscription'
               ? 'bg-stone-900 text-white shadow-xs'
               : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
@@ -623,15 +704,15 @@ export default function KitchenDashboardPage() {
         </button>
 
         <button
-          onClick={() => setActiveTab('delivery')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-            activeTab === 'delivery'
+          onClick={() => setActiveTab('ranking')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+            activeTab === 'ranking'
               ? 'bg-stone-900 text-white shadow-xs'
               : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
           }`}
         >
-          <Navigation className="w-4 h-4 text-orange-600" />
-          <span>Self-Delivery & Location Pin</span>
+          <Award className="w-4 h-4" />
+          <span>Karma Ranking</span>
         </button>
       </div>
 
@@ -707,14 +788,35 @@ export default function KitchenDashboardPage() {
                     </div>
                   </div>
 
-                  <div className="border-t border-stone-100 pt-3 flex items-center justify-between">
+                  <div className="border-t border-stone-100 pt-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="text-xs">
                       <span className="text-stone-400">Total: </span>
                       <span className="font-black text-stone-900 text-sm">₹{order.grandTotal}</span>
                       <span className="text-[10px] text-emerald-700 ml-1 font-bold">({order.paymentMethod})</span>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedKotOrder(order)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors cursor-pointer"
+                        title="Print Kitchen Order Ticket / Delivery Slip"
+                      >
+                        <Printer className="w-3.5 h-3.5 text-stone-600" />
+                        <span>Print KOT</span>
+                      </button>
+
+                      <a
+                        href={`https://wa.me/91${order.customerPhone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Hi ${order.customerName}! Thank you for ordering from ${activeKitchen.name}. Your order #${order.id} is currently being prepared with fresh ingredients!`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-colors"
+                        title="Message Customer on WhatsApp"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5 fill-emerald-600 text-emerald-50" />
+                        <span>WhatsApp</span>
+                      </a>
+
                       {order.status === 'placed' && (
                         <button
                           onClick={() => handleUpdateOrderStatus(order.id, 'preparing')}
@@ -834,6 +936,256 @@ export default function KitchenDashboardPage() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* TAB: Marketing & QR Code Standee Generator */}
+      {activeTab === 'marketing' && activeKitchen && (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="font-black text-lg text-stone-900">Marketing &amp; Printable QR Standees</h2>
+              <p className="text-xs text-stone-500">
+                Turn your dining tables, food packaging bags, and delivery boxes into direct order channels.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const shareText = `Order delicious, fresh homemade food directly from ${activeKitchen.name}! 0% commission · Fresh ingredients. View menu: https://${CUSTOMER_DOMAIN}/kitchen/${activeKitchen.id}`;
+                  window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+              >
+                <MessageCircle className="w-3.5 h-3.5 fill-white" />
+                <span>Share on WhatsApp</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(`https://${CUSTOMER_DOMAIN}/kitchen/${activeKitchen.id}`);
+                  setCopiedMenuLink(true);
+                  setTimeout(() => setCopiedMenuLink(false), 2500);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 font-bold text-xs shadow-2xs transition-all cursor-pointer"
+              >
+                {copiedMenuLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-stone-500" />}
+                <span>{copiedMenuLink ? 'Link Copied!' : 'Copy Store Link'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Left: Standee Configuration & Print Trigger */}
+            <div className="lg:col-span-1 space-y-4">
+              <div className="bg-white rounded-3xl p-6 border border-stone-200/90 shadow-xs space-y-4">
+                <h3 className="font-bold text-stone-900 text-sm">Standee Settings</h3>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-stone-700">Display Format</label>
+                  <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setStandeeSize('standee')}
+                      className={`p-2.5 rounded-xl border text-center transition-all ${
+                        standeeSize === 'standee'
+                          ? 'border-orange-500 bg-orange-50 text-orange-950 font-black'
+                          : 'border-stone-200 text-stone-600 hover:bg-stone-50'
+                      }`}
+                    >
+                      Table Standee (A4)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStandeeSize('sticker')}
+                      className={`p-2.5 rounded-xl border text-center transition-all ${
+                        standeeSize === 'sticker'
+                          ? 'border-orange-500 bg-orange-50 text-orange-950 font-black'
+                          : 'border-stone-200 text-stone-600 hover:bg-stone-50'
+                      }`}
+                    >
+                      Packaging Sticker
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200/70 text-[11px] text-amber-900 space-y-1">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    <span>How it works</span>
+                  </div>
+                  <p>
+                    Customers scan this QR code with their phone camera to instantly view your live menu and order without downloading any app.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="w-full py-3.5 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Print Standee / Sticker Now</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Live Standee Visual Preview */}
+            <div className="lg:col-span-2">
+              <div
+                id="printable-standee"
+                className="bg-white rounded-3xl p-8 border-2 border-dashed border-stone-300 shadow-md max-w-md mx-auto text-center space-y-5"
+              >
+                <div className="space-y-1">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-orange-700 bg-orange-50 px-2.5 py-1 rounded-full border border-orange-200 inline-block">
+                    SCAN &amp; ORDER FRESH HOMEMADE FOOD
+                  </span>
+                  <h3 className="text-2xl font-black text-stone-900 pt-1">{activeKitchen.name}</h3>
+                  <p className="text-xs text-stone-500 font-medium">
+                    {activeKitchen.city} · Self-Delivery within {activeKitchen.deliveryRadiusKm || 5} km
+                  </p>
+                </div>
+
+                {/* QR Code Container */}
+                <div className="bg-[#faf7f2] p-6 rounded-3xl border border-stone-200 max-w-[260px] mx-auto shadow-inner">
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://${CUSTOMER_DOMAIN}/kitchen/${activeKitchen.id}`)}`}
+                    alt="Kitchen Digital Menu QR Code"
+                    className="w-full h-auto rounded-xl mx-auto"
+                  />
+                  <p className="text-[10px] font-mono font-bold text-stone-600 mt-2">
+                    thecloudkitchen.online/kitchen/{activeKitchen.id}
+                  </p>
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-stone-100 text-xs text-stone-600">
+                  <div className="flex items-center justify-center gap-1.5 font-bold text-emerald-800">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                    <span>Govt FSSAI License: {activeKitchen.fssaiNumber}</span>
+                  </div>
+                  <p className="text-[11px] text-stone-400">
+                    0% Commission Direct Kitchen Partner · Prepared Fresh with Pure Ingredients
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: Customer Book CRM & WhatsApp Broadcast */}
+      {activeTab === 'customers' && activeKitchen && (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="font-black text-lg text-stone-900">Customer Book &amp; Loyalty CRM</h2>
+              <p className="text-xs text-stone-500">
+                You own 100% of your customer contact data. Broadcast daily specials directly on WhatsApp.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const headers = ['Customer Name', 'Phone Number', 'Total Orders', 'Total Spent (INR)', 'Last Ordered Date', 'Last Delivery Address'];
+                  const rows = customerProfiles.map(c => [
+                    `"${c.name}"`,
+                    `"${c.phone}"`,
+                    c.orderCount,
+                    c.totalSpent,
+                    `"${new Date(c.lastOrderDate).toLocaleDateString()}"`,
+                    `"${c.address.replace(/"/g, '""')}"`
+                  ]);
+                  const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+                  const encodedUri = encodeURI(csvContent);
+                  const link = document.createElement('a');
+                  link.setAttribute('href', encodedUri);
+                  link.setAttribute('download', `${activeKitchen.name}_Customer_Book_${new Date().toISOString().slice(0, 10)}.csv`);
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                }}
+                disabled={customerProfiles.length === 0}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export Contacts (CSV)</span>
+              </button>
+            </div>
+          </div>
+
+          {/* WhatsApp Broadcast Banner */}
+          <div className="bg-gradient-to-r from-emerald-900 to-stone-900 text-white rounded-3xl p-6 border border-emerald-700/50 shadow-md space-y-3">
+            <div className="flex items-center gap-2">
+              <MessageCircle className="w-5 h-5 text-emerald-400 fill-emerald-400" />
+              <h3 className="font-black text-sm">Broadcast Today&apos;s Special Offer to Repeat Diners</h3>
+            </div>
+            <p className="text-xs text-stone-300">
+              Customize your message and tap &quot;WhatsApp Offer&quot; next to any loyal customer below to send your daily menu or discount:
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={broadcastSpecial}
+                onChange={(e) => setBroadcastSpecial(e.target.value)}
+                className="flex-1 px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-xs text-white placeholder-stone-500 focus:outline-none focus:border-emerald-500 font-medium"
+              />
+            </div>
+          </div>
+
+          {/* Customers Table */}
+          {customerProfiles.length === 0 ? (
+            <div className="bg-white rounded-3xl p-12 text-center border border-stone-200 space-y-3">
+              <Users className="w-10 h-10 text-stone-300 mx-auto" />
+              <h3 className="font-bold text-stone-700">No Customer Contacts Yet</h3>
+              <p className="text-xs text-stone-400">
+                As customers place orders, their phone numbers and spending history will be compiled here automatically.
+              </p>
+            </div>
+          ) : (
+            <div className="bg-white rounded-3xl border border-stone-200/90 overflow-hidden shadow-xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-stone-50 border-b border-stone-200 text-stone-500 font-bold uppercase tracking-wider text-[10px]">
+                    <tr>
+                      <th className="px-5 py-3.5">Customer</th>
+                      <th className="px-5 py-3.5">Contact Number</th>
+                      <th className="px-5 py-3.5">Total Orders</th>
+                      <th className="px-5 py-3.5">Lifetime Spend</th>
+                      <th className="px-5 py-3.5">Last Order Date</th>
+                      <th className="px-5 py-3.5 text-right">Direct Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100 text-stone-700">
+                    {customerProfiles.map((c, idx) => (
+                      <tr key={idx} className="hover:bg-stone-50/80 transition-colors">
+                        <td className="px-5 py-4 font-bold text-stone-900">{c.name}</td>
+                        <td className="px-5 py-4 font-mono text-stone-600">+91 {c.phone}</td>
+                        <td className="px-5 py-4 font-bold text-orange-700">{c.orderCount} orders</td>
+                        <td className="px-5 py-4 font-black text-stone-900">₹{c.totalSpent}</td>
+                        <td className="px-5 py-4 text-stone-500">{new Date(c.lastOrderDate).toLocaleDateString()}</td>
+                        <td className="px-5 py-4 text-right">
+                          <a
+                            href={`https://wa.me/91${c.phone}?text=${encodeURIComponent(`Hi ${c.name}! ${broadcastSpecial}\nOrder directly here: https://${CUSTOMER_DOMAIN}/kitchen/${activeKitchen.id}`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-200 transition-colors"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5 fill-emerald-600 text-emerald-50" />
+                            <span>WhatsApp Offer</span>
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1348,6 +1700,79 @@ export default function KitchenDashboardPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* KOT & DELIVERY RECEIPT MODAL */}
+      {selectedKotOrder && activeKitchen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-stone-900 space-y-4 shadow-2xl relative">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+              <div className="flex items-center gap-2">
+                <Receipt className="w-5 h-5 text-orange-600" />
+                <h3 className="font-black text-sm">Kitchen Order Ticket (KOT)</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedKotOrder(null)}
+                className="text-stone-400 hover:text-stone-700 text-xs font-bold p-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Thermal / Paper Ticket Preview */}
+            <div id="kot-ticket" className="bg-[#fffefb] border border-dashed border-stone-400 p-4 rounded-xl font-mono text-xs space-y-3">
+              <div className="text-center space-y-0.5 border-b border-dashed border-stone-300 pb-2">
+                <h4 className="font-black text-sm uppercase">{activeKitchen.name}</h4>
+                <p className="text-[10px] text-stone-500">FSSAI Lic: {activeKitchen.fssaiNumber}</p>
+                <p className="text-[10px] text-stone-500">{new Date(selectedKotOrder.createdAt).toLocaleString()}</p>
+              </div>
+
+              <div className="space-y-0.5 border-b border-dashed border-stone-300 pb-2 text-[11px]">
+                <div className="font-bold">ORDER ID: #{selectedKotOrder.id}</div>
+                <div>Customer: {selectedKotOrder.customerName}</div>
+                <div>Phone: +91 {selectedKotOrder.customerPhone}</div>
+                <div className="text-[10px] text-stone-600 pt-0.5">Address: {selectedKotOrder.deliveryAddress}</div>
+              </div>
+
+              <div className="space-y-1 border-b border-dashed border-stone-300 pb-2 text-[11px]">
+                <div className="font-bold text-[10px] text-stone-400 uppercase">Items:</div>
+                {selectedKotOrder.items.map((item, idx) => (
+                  <div key={idx} className="flex justify-between font-bold">
+                    <span>{item.quantity}x {item.name}</span>
+                    <span>₹{item.price * item.quantity}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-between font-black text-xs pt-1">
+                <span>TOTAL AMOUNT:</span>
+                <span>₹{selectedKotOrder.grandTotal}</span>
+              </div>
+              <div className="text-[10px] text-center text-stone-500 pt-1">
+                Payment: {selectedKotOrder.paymentMethod}
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="flex-1 py-3 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print Ticket</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedKotOrder(null)}
+                className="py-3 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}
