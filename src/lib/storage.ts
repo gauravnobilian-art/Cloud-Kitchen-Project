@@ -48,7 +48,27 @@ function initDb(): DatabaseSchema {
       }
       if (fs.existsSync(DB_FILE)) {
         const content = fs.readFileSync(DB_FILE, 'utf-8');
-        memoryDb = JSON.parse(content);
+        const parsed: DatabaseSchema = JSON.parse(content);
+        let changed = false;
+
+        INITIAL_KITCHENS.forEach(k => {
+          if (!parsed.kitchens.some(existing => existing.id === k.id)) {
+            parsed.kitchens.push(k);
+            changed = true;
+          }
+        });
+
+        INITIAL_MENU_ITEMS.forEach(m => {
+          if (!parsed.menuItems.some(existing => existing.id === m.id)) {
+            parsed.menuItems.push(m);
+            changed = true;
+          }
+        });
+
+        memoryDb = parsed;
+        if (changed) {
+          fs.writeFileSync(DB_FILE, JSON.stringify(memoryDb, null, 2), 'utf-8');
+        }
       } else {
         fs.writeFileSync(DB_FILE, JSON.stringify(memoryDb, null, 2), 'utf-8');
       }
