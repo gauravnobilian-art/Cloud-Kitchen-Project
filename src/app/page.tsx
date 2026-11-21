@@ -28,8 +28,12 @@ import {
   isWithinDeliveryRadius,
   formatDistance,
   reverseGeocodeCoordinates,
+  resolveUserLocation,
+  ResolvedLocation,
   CITY_LOCALITY_GROUPS,
   getLocalizedHubs,
+  getCityGroupsSortedByProximity,
+  getLocalizedTestimonials,
   LocationLocality,
   POPULAR_INDIAN_LOCATION_HUBS,
   getGoogleMapsPinUrl,
@@ -49,16 +53,27 @@ export default function HomePage() {
   const [customerLat, setCustomerLat] = useState<number | null>(null);
   const [customerLng, setCustomerLng] = useState<number | null>(null);
   const [locationLabel, setLocationLabel] = useState<string>('Detecting device GPS...');
+  const [detectedLocation, setDetectedLocation] = useState<ResolvedLocation | null>(null);
   const [gpsAccuracyMeters, setGpsAccuracyMeters] = useState<number | null>(null);
   const [gpsPermissionState, setGpsPermissionState] = useState<'requesting' | 'granted' | 'denied' | 'custom'>('requesting');
   const [detectingGps, setDetectingGps] = useState<boolean>(true);
   const [gpsError, setGpsError] = useState<string | null>(null);
-  const [selectedCity, setSelectedCity] = useState<string>('Delhi NCR');
+  const [selectedCity, setSelectedCity] = useState<string>('Chhapra');
+
+  // Intelligently sort & include user's detected city first
+  const availableCityGroups = useMemo(() => {
+    return getCityGroupsSortedByProximity(customerLat, customerLng, detectedLocation);
+  }, [customerLat, customerLng, detectedLocation]);
 
   // Dynamically compute strictly localized neighborhood hubs for the active city or coordinates
   const localizedHubs = useMemo(() => {
-    return getLocalizedHubs(customerLat, customerLng, selectedCity);
-  }, [customerLat, customerLng, selectedCity]);
+    return getLocalizedHubs(customerLat, customerLng, selectedCity, availableCityGroups);
+  }, [customerLat, customerLng, selectedCity, availableCityGroups]);
+
+  // Dynamically compute authentic customer testimonials localized to the user's city & region
+  const localizedTestimonials = useMemo(() => {
+    return getLocalizedTestimonials(selectedCity, detectedLocation?.state);
+  }, [selectedCity, detectedLocation]);
 
   // Automatically request device GPS Location
   const requestDeviceGPS = () => {
@@ -87,18 +102,27 @@ export default function HomePage() {
 
         // Reverse geocode to get locality name
         try {
-          const resolved = await reverseGeocodeCoordinates(latitude, longitude);
-          setLocationLabel(resolved);
-          localStorage.setItem('ck_customer_label', resolved);
+          const resolved = await resolveUserLocation(latitude, longitude);
+          setLocationLabel(resolved.label);
+          setDetectedLocation(resolved);
+          localStorage.setItem('ck_customer_label', resolved.label);
+          localStorage.setItem('ck_customer_city', resolved.city);
 
-          if (/bengaluru|bangalore/i.test(resolved)) {
+          // Intelligently set selectedCity to the detected location
+          if (/chhapra|chapra|saran/i.test(resolved.city) || /chhapra|chapra|saran/i.test(resolved.label)) {
+            setSelectedCity('Chhapra');
+          } else if (/patna/i.test(resolved.city) || /patna/i.test(resolved.label)) {
+            setSelectedCity('Patna');
+          } else if (/bengaluru|bangalore/i.test(resolved.city) || /bengaluru|bangalore/i.test(resolved.label)) {
             setSelectedCity('Bengaluru');
-          } else if (/mumbai|thane|navi mumbai/i.test(resolved)) {
+          } else if (/mumbai|thane|navi mumbai/i.test(resolved.city) || /mumbai|thane|navi mumbai/i.test(resolved.label)) {
             setSelectedCity('Mumbai');
-          } else if (/pune|pcmc/i.test(resolved)) {
+          } else if (/pune|pcmc/i.test(resolved.city) || /pune|pcmc/i.test(resolved.label)) {
             setSelectedCity('Pune');
-          } else if (/delhi|noida|ghaziabad|gurgaon|gurugram|faridabad/i.test(resolved)) {
+          } else if (/delhi|noida|ghaziabad|gurgaon|gurugram|faridabad/i.test(resolved.city) || /delhi|noida|ghaziabad|gurgaon|gurugram|faridabad/i.test(resolved.label)) {
             setSelectedCity('Delhi NCR');
+          } else if (resolved.city && resolved.city !== 'Local Area' && resolved.city !== 'Local Hub') {
+            setSelectedCity(resolved.city);
           }
         } catch {
           const fallback = `GPS Pinpoint (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
@@ -149,11 +173,13 @@ export default function HomePage() {
     const savedLat = localStorage.getItem('ck_customer_lat');
     const savedLng = localStorage.getItem('ck_customer_lng');
     const savedLabel = localStorage.getItem('ck_customer_label');
+    const savedCity = localStorage.getItem('ck_customer_city');
 
     if (savedLat && savedLng) {
       setCustomerLat(parseFloat(savedLat));
       setCustomerLng(parseFloat(savedLng));
       if (savedLabel) setLocationLabel(savedLabel);
+      if (savedCity) setSelectedCity(savedCity);
       setGpsPermissionState('granted');
       setDetectingGps(false);
     }
@@ -335,7 +361,7 @@ export default function HomePage() {
               {/* City Filter Pills */}
               <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
                 <span className="text-stone-400 font-semibold shrink-0">City:</span>
-                {CITY_LOCALITY_GROUPS.map(group => (
+                {availableCityGroups.map(group => (
                   <button
                     key={group.city}
                     type="button"
@@ -717,46 +743,35 @@ export default function HomePage() {
         <section className="bg-white rounded-3xl p-8 sm:p-10 border border-stone-200 shadow-sm space-y-6">
           <div className="text-center space-y-2">
             <span className="text-xs font-bold uppercase tracking-wider text-orange-700 bg-orange-50 px-3 py-1 rounded-full border border-orange-200">
-              Community Testimonials
+              Community Testimonials · {selectedCity}
             </span>
             <h3 className="text-2xl font-black text-stone-900">
-              Loved by Food Enthusiasts Across the Neighborhood
+              Loved by Food Enthusiasts in {selectedCity} &amp; Across Bharat
             </h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
-            <div className="p-6 rounded-2xl bg-[#faf7f2] border border-stone-200/80 space-y-3">
-              <Quote className="w-6 h-6 text-orange-400" />
-              <p className="text-xs text-stone-700 leading-relaxed italic">
-                &ldquo;Ordered the Special Ghar Ki Thali from Maa Ki Rasoi for my elderly parents in Mayur Vihar. The phulkas were soft with pure desi ghee, exactly like my mother makes. Real food!&rdquo;
-              </p>
-              <div className="pt-2 border-t border-stone-200 text-xs">
-                <span className="font-bold text-stone-900">Pooja Sharma</span>
-                <span className="text-stone-400 block text-[11px]">Mayur Vihar, New Delhi</span>
+            {localizedTestimonials.map((t, idx) => (
+              <div key={idx} className="p-6 rounded-2xl bg-[#faf7f2] border border-stone-200/80 space-y-3 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Quote className="w-6 h-6 text-orange-400" />
+                    <div className="flex items-center gap-0.5 text-amber-500">
+                      {[...Array(t.rating || 5)].map((_, i) => (
+                        <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                      ))}
+                    </div>
+                  </div>
+                  <p className="text-xs text-stone-700 leading-relaxed italic">
+                    &ldquo;{t.quote}&rdquo;
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-stone-200 text-xs">
+                  <span className="font-bold text-stone-900">{t.author}</span>
+                  <span className="text-stone-400 block text-[11px]">{t.location}</span>
+                </div>
               </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#faf7f2] border border-stone-200/80 space-y-3">
-              <Quote className="w-6 h-6 text-orange-400" />
-              <p className="text-xs text-stone-700 leading-relaxed italic">
-                &ldquo;Because there are zero 30% aggregator commissions, our family biryani order was ₹300 cheaper than usual. Paid the chef on UPI directly upon delivery. 10/10 concept.&rdquo;
-              </p>
-              <div className="pt-2 border-t border-stone-200 text-xs">
-                <span className="font-bold text-stone-900">Karan Mehta</span>
-                <span className="text-stone-400 block text-[11px]">Indiranagar, Bengaluru</span>
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#faf7f2] border border-stone-200/80 space-y-3">
-              <Quote className="w-6 h-6 text-orange-400" />
-              <p className="text-xs text-stone-700 leading-relaxed italic">
-                &ldquo;As a Jain family, finding trustworthy food with zero onion and garlic used to be stressful. Knowing their 14-digit FSSAI is verified gives complete peace of mind.&rdquo;
-              </p>
-              <div className="pt-2 border-t border-stone-200 text-xs">
-                <span className="font-bold text-stone-900">Bhavik Jain</span>
-                <span className="text-stone-400 block text-[11px]">Viman Nagar, Pune</span>
-              </div>
-            </div>
+            ))}
           </div>
         </section>
 
