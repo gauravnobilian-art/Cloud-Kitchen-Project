@@ -126,57 +126,303 @@ export function getFreeOpenStreetMapEmbedUrl(lat: number, lng: number, zoom = 14
   return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lng}`;
 }
 
-// Popular Indian City Hubs matching registered cloud kitchen clusters
-export const POPULAR_INDIAN_LOCATION_HUBS = [
+export interface LocationLocality {
+  name: string;
+  locality: string;
+  city: string;
+  pincode: string;
+  latitude: number;
+  longitude: number;
+  description?: string;
+}
+
+export interface CityHubGroup {
+  city: string;
+  label: string;
+  localities: LocationLocality[];
+}
+
+// Indian Localities Grouped Strictly by City
+export const CITY_LOCALITY_GROUPS: CityHubGroup[] = [
   {
-    name: 'Mayur Vihar, New Delhi',
-    city: 'New Delhi',
-    pincode: '110091',
-    latitude: 28.6083,
-    longitude: 77.2952,
-    description: 'Servicing Maa Ki Rasoi (Within 6 km)'
+    city: 'Delhi NCR',
+    label: 'Delhi NCR',
+    localities: [
+      {
+        name: 'Mayur Vihar, Delhi',
+        locality: 'Mayur Vihar',
+        city: 'New Delhi',
+        pincode: '110091',
+        latitude: 28.6083,
+        longitude: 77.2952,
+        description: 'East Delhi Hub'
+      },
+      {
+        name: 'Connaught Place, Delhi',
+        locality: 'Connaught Place',
+        city: 'New Delhi',
+        pincode: '110001',
+        latitude: 28.6315,
+        longitude: 77.2167,
+        description: 'Central Delhi Hub'
+      },
+      {
+        name: 'Lajpat Nagar, South Delhi',
+        locality: 'Lajpat Nagar',
+        city: 'New Delhi',
+        pincode: '110024',
+        latitude: 28.5677,
+        longitude: 77.2433,
+        description: 'South Delhi Hub'
+      },
+      {
+        name: 'Indirapuram, Ghaziabad',
+        locality: 'Indirapuram',
+        city: 'Ghaziabad',
+        pincode: '201014',
+        latitude: 28.6385,
+        longitude: 77.3687,
+        description: 'Trans-Hindon NCR Hub'
+      },
+      {
+        name: 'Noida Sector 62',
+        locality: 'Noida Sec 62',
+        city: 'Noida',
+        pincode: '201301',
+        latitude: 28.6256,
+        longitude: 77.3621,
+        description: 'Noida Commercial & Residential'
+      },
+      {
+        name: 'Saket, South Delhi',
+        locality: 'Saket',
+        city: 'New Delhi',
+        pincode: '110017',
+        latitude: 28.5244,
+        longitude: 77.2167,
+        description: 'South Delhi Hub'
+      }
+    ]
   },
   {
-    name: 'Indiranagar, Bengaluru',
     city: 'Bengaluru',
-    pincode: '560038',
-    latitude: 12.9716,
-    longitude: 77.6412,
-    description: 'Servicing The Awadhi Biryani Handi (Within 7 km)'
+    label: 'Bengaluru',
+    localities: [
+      {
+        name: 'Indiranagar, Bengaluru',
+        locality: 'Indiranagar',
+        city: 'Bengaluru',
+        pincode: '560038',
+        latitude: 12.9716,
+        longitude: 77.6412,
+        description: 'East Bengaluru Hub'
+      },
+      {
+        name: 'BTM Layout, Bengaluru',
+        locality: 'BTM Layout',
+        city: 'Bengaluru',
+        pincode: '560076',
+        latitude: 12.9166,
+        longitude: 77.6101,
+        description: 'South Bengaluru Hub'
+      },
+      {
+        name: 'Koramangala, Bengaluru',
+        locality: 'Koramangala',
+        city: 'Bengaluru',
+        pincode: '560034',
+        latitude: 12.9352,
+        longitude: 77.6245,
+        description: 'Central-South Bengaluru Hub'
+      },
+      {
+        name: 'HSR Layout, Bengaluru',
+        locality: 'HSR Layout',
+        city: 'Bengaluru',
+        pincode: '560102',
+        latitude: 12.9121,
+        longitude: 77.6446,
+        description: 'HSR Tech Hub'
+      },
+      {
+        name: 'Whitefield, Bengaluru',
+        locality: 'Whitefield',
+        city: 'Bengaluru',
+        pincode: '560066',
+        latitude: 12.9698,
+        longitude: 77.7499,
+        description: 'East Bengaluru IT Corridor'
+      },
+      {
+        name: 'Jayanagar, Bengaluru',
+        locality: 'Jayanagar',
+        city: 'Bengaluru',
+        pincode: '560011',
+        latitude: 12.9308,
+        longitude: 77.5838,
+        description: 'South Bengaluru Hub'
+      }
+    ]
   },
   {
-    name: 'BTM Layout, Bengaluru',
-    city: 'Bengaluru',
-    pincode: '560076',
-    latitude: 12.9166,
-    longitude: 77.6101,
-    description: 'Servicing Madras Tiffin Cloud (Within 5.5 km)'
+    city: 'Mumbai',
+    label: 'Mumbai',
+    localities: [
+      {
+        name: 'Bandra West, Mumbai',
+        locality: 'Bandra West',
+        city: 'Mumbai',
+        pincode: '400050',
+        latitude: 19.0596,
+        longitude: 72.8295,
+        description: 'Western Suburbs Hub'
+      },
+      {
+        name: 'Andheri East, Mumbai',
+        locality: 'Andheri East',
+        city: 'Mumbai',
+        pincode: '400069',
+        latitude: 19.1136,
+        longitude: 72.8697,
+        description: 'Central Suburbs Hub'
+      },
+      {
+        name: 'Powai, Mumbai',
+        locality: 'Powai',
+        city: 'Mumbai',
+        pincode: '400076',
+        latitude: 19.1176,
+        longitude: 72.9060,
+        description: 'Hiranandani Powai Hub'
+      },
+      {
+        name: 'Juhu, Mumbai',
+        locality: 'Juhu',
+        city: 'Mumbai',
+        pincode: '400049',
+        latitude: 19.1075,
+        longitude: 72.8263,
+        description: 'Coastal Suburbs Hub'
+      },
+      {
+        name: 'Dadar, Mumbai',
+        locality: 'Dadar',
+        city: 'Mumbai',
+        pincode: '400028',
+        latitude: 19.0178,
+        longitude: 72.8478,
+        description: 'Central Mumbai Hub'
+      },
+      {
+        name: 'Thane West',
+        locality: 'Thane West',
+        city: 'Thane',
+        pincode: '400601',
+        latitude: 19.2183,
+        longitude: 72.9781,
+        description: 'Thane Metropolitan Hub'
+      }
+    ]
   },
   {
-    name: 'Viman Nagar, Pune',
     city: 'Pune',
-    pincode: '411014',
-    latitude: 18.5679,
-    longitude: 73.9143,
-    description: 'Servicing Satvik Rasoi & Jain Bhojanalaya (Within 6.5 km)'
-  },
-  {
-    name: 'Indirapuram, Ghaziabad',
-    city: 'Ghaziabad',
-    pincode: '201014',
-    latitude: 28.6385,
-    longitude: 77.3687,
-    description: 'Servicing The Crust & Crumb Micro-Bakery (Within 5 km)'
-  },
-  {
-    name: 'Connaught Place, Central Delhi',
-    city: 'New Delhi',
-    pincode: '110001',
-    latitude: 28.6315,
-    longitude: 77.2167,
-    description: 'Central Delhi Hub'
+    label: 'Pune',
+    localities: [
+      {
+        name: 'Viman Nagar, Pune',
+        locality: 'Viman Nagar',
+        city: 'Pune',
+        pincode: '411014',
+        latitude: 18.5679,
+        longitude: 73.9143,
+        description: 'East Pune Hub'
+      },
+      {
+        name: 'Koregaon Park, Pune',
+        locality: 'Koregaon Park',
+        city: 'Pune',
+        pincode: '411001',
+        latitude: 18.5362,
+        longitude: 73.8940,
+        description: 'Central Pune Hub'
+      },
+      {
+        name: 'Kothrud, Pune',
+        locality: 'Kothrud',
+        city: 'Pune',
+        pincode: '411038',
+        latitude: 18.5074,
+        longitude: 73.8077,
+        description: 'West Pune Hub'
+      },
+      {
+        name: 'Baner, Pune',
+        locality: 'Baner',
+        city: 'Pune',
+        pincode: '411045',
+        latitude: 18.5590,
+        longitude: 73.7868,
+        description: 'North-West Pune Hub'
+      },
+      {
+        name: 'Hinjewadi, Pune',
+        locality: 'Hinjewadi',
+        city: 'Pune',
+        pincode: '411057',
+        latitude: 18.5913,
+        longitude: 73.7389,
+        description: 'IT Park Phase 1-3'
+      },
+      {
+        name: 'Wakad, Pune',
+        locality: 'Wakad',
+        city: 'Pune',
+        pincode: '411057',
+        latitude: 18.5987,
+        longitude: 73.7661,
+        description: 'Pimpri-Chinchwad Hub'
+      }
+    ]
   }
 ];
+
+// Helper to get strictly local localities matching user city or location
+export function getLocalizedHubs(
+  userLat: number | null,
+  userLng: number | null,
+  activeCity?: string
+): LocationLocality[] {
+  // If specific city is selected
+  if (activeCity) {
+    const matched = CITY_LOCALITY_GROUPS.find(
+      g => g.city.toLowerCase() === activeCity.toLowerCase() || g.label.toLowerCase() === activeCity.toLowerCase()
+    );
+    if (matched) return matched.localities;
+  }
+
+  // If user GPS coordinates are detected, find closest city cluster
+  if (userLat !== null && userLng !== null) {
+    let closestGroup = CITY_LOCALITY_GROUPS[0];
+    let minDistance = Infinity;
+
+    for (const group of CITY_LOCALITY_GROUPS) {
+      for (const loc of group.localities) {
+        const dist = calculateHaversineDistance(userLat, userLng, loc.latitude, loc.longitude);
+        if (dist < minDistance) {
+          minDistance = dist;
+          closestGroup = group;
+        }
+      }
+    }
+    return closestGroup.localities;
+  }
+
+  // Default to first city cluster (Delhi NCR)
+  return CITY_LOCALITY_GROUPS[0].localities;
+}
+
+// Flat list for fallback compatibility
+export const POPULAR_INDIAN_LOCATION_HUBS = CITY_LOCALITY_GROUPS.flatMap(g => g.localities);
 
 /**
  * Reverse geocode GPS coordinates to Indian street / locality name using free OpenStreetMap Nominatim

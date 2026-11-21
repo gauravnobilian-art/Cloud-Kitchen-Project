@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -28,6 +28,9 @@ import {
   isWithinDeliveryRadius,
   formatDistance,
   reverseGeocodeCoordinates,
+  CITY_LOCALITY_GROUPS,
+  getLocalizedHubs,
+  LocationLocality,
   POPULAR_INDIAN_LOCATION_HUBS,
   getGoogleMapsPinUrl,
   getGoogleMapsDirectionsUrl
@@ -50,6 +53,12 @@ export default function HomePage() {
   const [gpsPermissionState, setGpsPermissionState] = useState<'requesting' | 'granted' | 'denied' | 'custom'>('requesting');
   const [detectingGps, setDetectingGps] = useState<boolean>(true);
   const [gpsError, setGpsError] = useState<string | null>(null);
+  const [selectedCity, setSelectedCity] = useState<string>('Delhi NCR');
+
+  // Dynamically compute strictly localized neighborhood hubs for the active city or coordinates
+  const localizedHubs = useMemo(() => {
+    return getLocalizedHubs(customerLat, customerLng, selectedCity);
+  }, [customerLat, customerLng, selectedCity]);
 
   // Automatically request device GPS Location
   const requestDeviceGPS = () => {
@@ -81,6 +90,16 @@ export default function HomePage() {
           const resolved = await reverseGeocodeCoordinates(latitude, longitude);
           setLocationLabel(resolved);
           localStorage.setItem('ck_customer_label', resolved);
+
+          if (/bengaluru|bangalore/i.test(resolved)) {
+            setSelectedCity('Bengaluru');
+          } else if (/mumbai|thane|navi mumbai/i.test(resolved)) {
+            setSelectedCity('Mumbai');
+          } else if (/pune|pcmc/i.test(resolved)) {
+            setSelectedCity('Pune');
+          } else if (/delhi|noida|ghaziabad|gurgaon|gurugram|faridabad/i.test(resolved)) {
+            setSelectedCity('Delhi NCR');
+          }
         } catch {
           const fallback = `GPS Pinpoint (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
           setLocationLabel(fallback);
@@ -109,10 +128,14 @@ export default function HomePage() {
     );
   };
 
-  const handleSelectHub = (hub: typeof POPULAR_INDIAN_LOCATION_HUBS[0]) => {
+  const handleSelectHub = (hub: LocationLocality) => {
     setCustomerLat(hub.latitude);
     setCustomerLng(hub.longitude);
     setLocationLabel(`${hub.name} (${hub.pincode})`);
+    if (hub.city) {
+      if (/delhi|ghaziabad|noida/i.test(hub.city)) setSelectedCity('Delhi NCR');
+      else setSelectedCity(hub.city);
+    }
     setGpsAccuracyMeters(10);
     setGpsPermissionState('custom');
     setGpsError(null);
@@ -307,22 +330,48 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Quick Location Hub Selector */}
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pt-2 border-t border-stone-800/80 text-[11px]">
-              <span className="text-stone-400 whitespace-nowrap font-medium">Quick Hubs:</span>
-              {POPULAR_INDIAN_LOCATION_HUBS.map(hub => (
-                <button
-                  key={hub.name}
-                  onClick={() => handleSelectHub(hub)}
-                  className={`px-2.5 py-1 rounded-lg whitespace-nowrap font-semibold transition-all ${
-                    locationLabel.includes(hub.name.split(',')[0])
-                      ? 'bg-amber-500 text-stone-950 font-bold'
-                      : 'bg-stone-800 hover:bg-stone-700 text-stone-300'
-                  }`}
-                >
-                  {hub.name.split(',')[0]}
-                </button>
-              ))}
+            {/* City & Local Localities Selector */}
+            <div className="pt-2 border-t border-stone-800/80 space-y-2 text-[11px]">
+              {/* City Filter Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+                <span className="text-stone-400 font-semibold shrink-0">City:</span>
+                {CITY_LOCALITY_GROUPS.map(group => (
+                  <button
+                    key={group.city}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCity(group.city);
+                      handleSelectHub(group.localities[0]);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap font-bold text-[10px] transition-all cursor-pointer ${
+                      selectedCity.toLowerCase() === group.city.toLowerCase()
+                        ? 'bg-orange-600 text-white shadow-xs'
+                        : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+                    }`}
+                  >
+                    {group.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Localities of Selected City */}
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+                <span className="text-stone-400 font-semibold shrink-0">Localities:</span>
+                {localizedHubs.map(hub => (
+                  <button
+                    key={hub.name}
+                    type="button"
+                    onClick={() => handleSelectHub(hub)}
+                    className={`px-2.5 py-1 rounded-md whitespace-nowrap font-semibold text-[10px] transition-all cursor-pointer ${
+                      locationLabel.includes(hub.locality)
+                        ? 'bg-amber-400 text-stone-950 font-black shadow-xs'
+                        : 'bg-stone-800/80 hover:bg-stone-700 text-stone-300'
+                    }`}
+                  >
+                    {hub.locality}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {gpsError && (
@@ -331,7 +380,9 @@ export default function HomePage() {
 
             <div className="text-[11px] text-stone-400 text-left pt-0.5 flex items-center justify-between">
               <span>Strict Rule: Only kitchens that self-deliver to your pinpoint are visible.</span>
-              <span className="text-emerald-400 font-bold">Haversine Pinpoint Math</span>
+              <span className="text-emerald-400 font-semibold flex items-center gap-1">
+                ✓ Hyperlocal Delivery Radius
+              </span>
             </div>
           </div>
 
@@ -425,14 +476,15 @@ export default function HomePage() {
             </div>
 
             <div className="pt-3 border-t border-amber-200/80 flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-bold text-stone-700">Or pick a neighborhood hub:</span>
-              {POPULAR_INDIAN_LOCATION_HUBS.map(hub => (
+              <span className="font-bold text-stone-700">Or pick your locality ({selectedCity}):</span>
+              {localizedHubs.map(hub => (
                 <button
                   key={hub.name}
+                  type="button"
                   onClick={() => handleSelectHub(hub)}
-                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 font-bold border border-stone-300 text-xs shadow-2xs transition-all"
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 font-bold border border-stone-300 text-xs shadow-2xs transition-all cursor-pointer"
                 >
-                  📍 {hub.name}
+                  📍 {hub.locality}
                 </button>
               ))}
             </div>
@@ -482,15 +534,16 @@ export default function HomePage() {
               You are at <strong>{locationLabel}</strong>. There are currently no registered cloud kitchens whose self-delivery radius reaches this exact location. Kitchens outside their delivery reach are hidden to prevent cold or unserviceable food deliveries.
             </p>
             <div className="pt-2 flex flex-col items-center gap-3">
-              <span className="text-xs text-stone-500 font-semibold">Test another neighborhood hub:</span>
+              <span className="text-xs text-stone-500 font-semibold">Explore local service areas in {selectedCity}:</span>
               <div className="flex flex-wrap justify-center gap-2 text-xs max-w-lg">
-                {POPULAR_INDIAN_LOCATION_HUBS.map(hub => (
+                {localizedHubs.map(hub => (
                   <button
                     key={hub.name}
+                    type="button"
                     onClick={() => handleSelectHub(hub)}
-                    className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold border border-stone-300 transition-all"
+                    className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold border border-stone-300 transition-all cursor-pointer"
                   >
-                    📍 {hub.name.split(',')[0]}
+                    📍 {hub.locality}
                   </button>
                 ))}
               </div>

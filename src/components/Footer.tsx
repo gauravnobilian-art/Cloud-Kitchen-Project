@@ -146,7 +146,7 @@ export default function Footer() {
             <p>© {new Date().getFullYear()} The Cloud Kitchen. Built for Indian Food Entrepreneurs.</p>
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1">
-                Crafted with <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> in New Delhi, India
+                Crafted with <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> for India
               </span>
             </div>
           </div>
