@@ -153,7 +153,7 @@ export default function InstallAppModal({
               <p className="text-stone-600">
                 1. Tap the three dots (⋮) at the top right of Chrome.<br />
                 2. Tap <strong>&ldquo;Install App&rdquo;</strong> or <strong>&ldquo;Add to Home Screen&rdquo;</strong>.<br />
-                3. The official APK-powered icon will be placed directly onto your phone screen!
+                3. The web app shortcut icon will be placed directly onto your phone screen!
               </p>
             </div>
 

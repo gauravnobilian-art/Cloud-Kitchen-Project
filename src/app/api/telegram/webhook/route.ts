@@ -3,15 +3,13 @@ import { sendBrevoEmail, sendTelegramPlainNote } from '@/lib/support';
 import { CUSTOMER_DOMAIN } from '@/lib/domains';
 
 /**
- * Optional Telegram Bot Webhook handler for native swipe-to-reply inside Telegram chat.
- * Parses `From: Name (email)` and `Subject: ...` from the replied-to alert and sends
- * an email back to the visitor via Brevo.
+ * Telegram Bot Webhook handler (fail-closed: requires TELEGRAM_WEBHOOK_SECRET).
  */
 export async function POST(request: NextRequest) {
   try {
-    const secretHeader = request.headers.get('x-telegram-bot-api-secret-token') || '';
     const expectedSecret = (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
-    if (expectedSecret && secretHeader !== expectedSecret) {
+    const secretHeader = request.headers.get('x-telegram-bot-api-secret-token') || '';
+    if (!expectedSecret || secretHeader !== expectedSecret) {
       return NextResponse.json({ ok: false }, { status: 401 });
     }
 
@@ -23,7 +21,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    const replyText = String(message.text || '').trim();
+    const replyText = String(message.text || '').trim().slice(0, 4000);
     const originalText = String(message.reply_to_message?.text || '');
     if (!replyText || !originalText) {
       return NextResponse.json({ ok: true });
@@ -48,7 +46,7 @@ export async function POST(request: NextRequest) {
       toEmail,
       toName,
       subject: `Re: ${baseSubject}${refSuffix}`,
-      textContent: `Hi ${toName},\n\n${replyText}\n\n— Support Team (${site})`,
+      textContent: `Hi ${toName},\n\n${replyText}\n\n— ${site}`,
     });
 
     if (result.success) {

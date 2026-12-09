@@ -30,9 +30,9 @@ export default function PrivacyPolicyPage() {
 
       <div className="prose prose-stone max-w-none text-xs sm:text-sm leading-relaxed space-y-6 text-stone-700">
         <section className="space-y-2">
-          <h2 className="text-base font-extrabold text-stone-900">1. Client-Side Tools &amp; Minimal Data</h2>
+          <h2 className="text-base font-extrabold text-stone-900">1. Minimal Data Collection</h2>
           <p>
-            Our interactive tools—including the Profit Calculator, Weekly Tiffin Planner, FSSAI Format Checker, and QR Menu Maker—run locally in your browser. We do not require account registration and do not collect or sell personal phone numbers, addresses, or payment details.
+            <strong>{CUSTOMER_DOMAIN}</strong> and <strong>{PARTNER_DOMAIN}</strong> are personal informational websites (not a registered company). Our interactive tools run locally in your browser without account registration. The only personal information processed is what you voluntarily submit in our email Contact Us form (name, email address, and message) solely to reply to your inquiry.
           </p>
         </section>
 
@@ -70,20 +70,20 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-extrabold text-stone-900">3. Affiliate Links Disclosure</h2>
+          <h2 className="text-base font-extrabold text-stone-900">3. Amazon Associates &amp; External Links</h2>
           <p>
-            Some product and equipment checklist links on our Gear &amp; Guide pages point to Amazon.in or other external merchants. Those external sites operate under their own privacy policies and cookie notices.
+            As an Amazon Associate, we earn from qualifying purchases made through links to Amazon.in. External retail websites operate under their own privacy policies and cookie notices.
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-extrabold text-stone-900">4. DPDP Act 2023 &amp; Contact</h2>
+          <h2 className="text-base font-extrabold text-stone-900">4. Contact</h2>
           <p>
-            In line with India’s Digital Personal Data Protection Act, 2023, you may email{' '}
+            For any privacy questions or inquiries under applicable Indian law, please email{' '}
             <a href={`mailto:${CONTACT_EMAIL}`} className="text-orange-700 font-bold underline">
               {CONTACT_EMAIL}
-            </a>{' '}
-            for any privacy questions or requests.
+            </a>
+            .
           </p>
         </section>
       </div>

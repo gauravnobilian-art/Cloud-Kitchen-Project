@@ -24,32 +24,38 @@ function extractSender(raw: unknown): { name: string; email: string } {
 }
 
 /**
- * Inbound email webhook for Cloudflare Email Routing Worker, Brevo Inbound Parse,
- * or any email-to-webhook forwarder. Forwards direct support emails to Telegram.
+ * Inbound email webhook (fail-closed: requires INBOUND_EMAIL_SECRET to be configured).
  */
 export async function POST(request: NextRequest) {
   try {
     const expectedSecret = (process.env.INBOUND_EMAIL_SECRET || '').trim();
-    if (expectedSecret) {
-      const provided =
-        request.headers.get('x-inbound-secret') ||
-        request.nextUrl.searchParams.get('secret') ||
-        '';
-      if (provided !== expectedSecret) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-      }
+    if (!expectedSecret) {
+      return NextResponse.json(
+        { success: false, error: 'Inbound email webhook is not configured.' },
+        { status: 503 }
+      );
+    }
+
+    const provided =
+      request.headers.get('x-inbound-secret') ||
+      request.nextUrl.searchParams.get('secret') ||
+      '';
+    if (provided !== expectedSecret) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
     const sender = extractSender(body.Sender || body.from || body.sender);
-    const subject = String(body.Subject || body.subject || '(No Subject)').trim();
+    const subject = String(body.Subject || body.subject || '(No Subject)').trim().slice(0, 150);
     const message = String(
       body.ExtractedMarkdownMessage ||
         body.RawTextBody ||
         body.text ||
         body.body ||
         '(Empty email body)'
-    ).trim();
+    )
+      .trim()
+      .slice(0, 2000);
     const site = String(body.site || CUSTOMER_DOMAIN).trim();
 
     if (!sender.email || !sender.email.includes('@')) {
@@ -62,8 +68,8 @@ export async function POST(request: NextRequest) {
     const ref = `EML-${Date.now().toString().slice(-6)}`;
     const tg = await sendTelegramSupportAlert({
       ref,
-      name: sender.name,
-      email: sender.email,
+      name: sender.name.slice(0, 80),
+      email: sender.email.slice(0, 120),
       subject,
       message,
       site,

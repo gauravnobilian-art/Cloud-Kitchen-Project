@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const token = String(body.token || '');
-    const replyMessage = String(body.replyMessage || '').trim();
+    const replyMessage = String(body.replyMessage || '').trim().slice(0, 4000);
 
     const payload = verifySupportReplyToken(token);
     if (!payload) {
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
       toEmail: payload.toEmail,
       toName: payload.toName,
       subject: emailSubject,
-      textContent: `Hi ${payload.toName},\n\n${replyMessage}\n\n— Support Team (${payload.site})`,
+      textContent: `Hi ${payload.toName},\n\n${replyMessage}\n\n— ${payload.site}`,
     });
 
     if (!emailResult.success) {

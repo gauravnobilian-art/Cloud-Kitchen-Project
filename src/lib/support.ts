@@ -35,16 +35,16 @@ function getBrevoCredentials() {
   return {
     apiKey: (process.env.BREVO_API_KEY || '').trim(),
     senderEmail: (process.env.BREVO_SENDER_EMAIL || getSupportEmail()).trim(),
-    senderName: (process.env.BREVO_SENDER_NAME || 'The Cloud Kitchen Support').trim(),
+    senderName: (process.env.BREVO_SENDER_NAME || 'The Cloud Kitchen').trim(),
   };
 }
 
 function getSigningSecret(): string {
-  return (
-    process.env.ADMIN_SECRET ||
-    process.env.TELEGRAM_BOT_TOKEN ||
-    'cloud-kitchen-support-hmac-secret'
-  ).trim();
+  const secret = (process.env.ADMIN_SECRET || process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  if (!secret) {
+    throw new Error('Support reply signing secret is not configured.');
+  }
+  return secret;
 }
 
 export function createSupportReplyToken(

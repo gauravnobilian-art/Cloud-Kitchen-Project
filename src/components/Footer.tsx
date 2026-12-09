@@ -139,11 +139,11 @@ export default function Footer() {
           </div>
 
           <div className="bg-stone-950/80 rounded-2xl p-4 border border-stone-800 text-[11px] text-stone-400 leading-relaxed">
-            <strong className="text-stone-300">Editorial &amp; Amazon Affiliate Disclosure:</strong> The Cloud Kitchen and Rasoi.online publish free calculators and informational guides only. We do not sell food, collect commissions from kitchens, or process customer orders. As an Amazon Associate, we earn from qualifying purchases made via our Amazon.in links, and this site may display third-party advertisements.
+            <strong className="text-stone-300">Independent Informational Websites &amp; Affiliate Disclosure:</strong> The Cloud Kitchen and Rasoi.online are independent personal informational websites—not a registered company or commercial service. We do not sell food, offer paid services, or process orders. As an Amazon Associate, we earn from qualifying purchases made via our Amazon.in links, and this site may display third-party advertisements.
           </div>
 
           <div className="border-t border-stone-800 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-3">
-            <p>© {new Date().getFullYear()} The Cloud Kitchen &amp; Rasoi.online</p>
+            <p>© {new Date().getFullYear()} The Cloud Kitchen &amp; Rasoi.online · Independent Informational Sites</p>
             <span className="flex items-center gap-1">
               Made with <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> in India
             </span>

@@ -12,6 +12,7 @@ export default function ContactPage() {
   const [site, setSite] = useState(CUSTOMER_DOMAIN);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [websiteHoneypot, setWebsiteHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -28,7 +29,14 @@ export default function ContactPage() {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, site, subject, message }),
+        body: JSON.stringify({
+          name,
+          email,
+          site,
+          subject,
+          message,
+          website: websiteHoneypot,
+        }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -41,7 +49,7 @@ export default function ContactPage() {
         setErrorMsg(data.error || 'Could not submit your message.');
       }
     } catch {
-      setErrorMsg('Network error. Please try emailing our support address directly.');
+      setErrorMsg('Network error. Please try emailing our support email directly.');
     } finally {
       setSubmitting(false);
     }
@@ -60,14 +68,14 @@ export default function ContactPage() {
       <div className="space-y-3 border-b border-stone-200 pb-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100 text-orange-900 text-xs font-bold">
           <Mail className="w-3.5 h-3.5" />
-          <span>Email &amp; Contact Form Support</span>
+          <span>Email &amp; Contact Form Only</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
           Contact Support
         </h1>
         <p className="text-sm text-stone-600 max-w-2xl">
-          Have a question, feedback, partnership inquiry, or privacy request regarding{' '}
-          <strong>{CUSTOMER_DOMAIN}</strong> or <strong>{PARTNER_DOMAIN}</strong>? Send us an email or submit the form below. We support email-only inquiries (no phone calls or WhatsApp).
+          Have a question, feedback, or privacy request regarding <strong>{CUSTOMER_DOMAIN}</strong> or{' '}
+          <strong>{PARTNER_DOMAIN}</strong>? Send an email or submit the form below. (Email-only contact—no phone calls or WhatsApp.)
         </p>
       </div>
 
@@ -80,7 +88,7 @@ export default function ContactPage() {
             </div>
             <h2 className="text-lg font-black text-stone-900">Support Email ID</h2>
             <p className="text-xs text-stone-600 leading-relaxed">
-              Send an email anytime for editorial corrections, brand sponsorships, domain inquiries, or DPDP Act 2023 privacy requests:
+              Send an email anytime for content corrections, product feedback, or inquiries:
             </p>
             <a
               href={`mailto:${CONTACT_EMAIL}?subject=${mailtoSubject}`}
@@ -90,7 +98,7 @@ export default function ContactPage() {
               <span>{CONTACT_EMAIL}</span>
             </a>
             <p className="text-[11px] text-stone-500 pt-1">
-              Support channel: Email &amp; web contact form only.
+              Independent informational websites (not a registered company). Email &amp; form inquiries only.
             </p>
           </div>
         </div>
@@ -114,12 +122,25 @@ export default function ContactPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Hidden honeypot field for spam bots */}
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={websiteHoneypot}
+              onChange={(e) => setWebsiteHoneypot(e.target.value)}
+              className="hidden"
+              aria-hidden="true"
+            />
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="space-y-1 text-xs font-bold text-stone-700">
                 <span>Your Name</span>
                 <input
                   type="text"
                   required
+                  maxLength={80}
                   placeholder="Enter your name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -132,6 +153,7 @@ export default function ContactPage() {
                 <input
                   type="email"
                   required
+                  maxLength={120}
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -158,6 +180,7 @@ export default function ContactPage() {
                 <input
                   type="text"
                   required
+                  maxLength={150}
                   placeholder="Product question, feedback, inquiry..."
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
@@ -171,6 +194,7 @@ export default function ContactPage() {
               <textarea
                 rows={4}
                 required
+                maxLength={2000}
                 placeholder="Write your message here..."
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}

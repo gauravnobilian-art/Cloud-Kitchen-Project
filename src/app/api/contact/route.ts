@@ -8,27 +8,62 @@ import { CUSTOMER_DOMAIN, PARTNER_DOMAIN } from '@/lib/domains';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Lightweight per-instance rate limiter (5 requests per 10 mins per IP)
+const rateMap = new Map<string, { count: number; resetAt: number }>();
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const entry = rateMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    rateMap.set(ip, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > 5;
+}
+
 export async function POST(request: NextRequest) {
   try {
+    const ip =
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      request.headers.get('x-real-ip') ||
+      'unknown';
+
+    if (isRateLimited(ip)) {
+      return NextResponse.json(
+        { success: false, error: 'Too many messages sent. Please wait a few minutes before trying again.' },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
-    const name = String(body.name || '').trim();
-    const email = String(body.email || '').trim().toLowerCase();
-    const subject = String(body.subject || '').trim();
-    const message = String(body.message || '').trim();
+
+    // Honeypot field: silently ignore automated bot submissions
+    if (body.website && String(body.website).trim().length > 0) {
+      return NextResponse.json({
+        success: true,
+        ref: 'SUP-OK',
+        message: 'Message sent! We will reply to your email.',
+      });
+    }
+
+    const name = String(body.name || '').trim().slice(0, 80);
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 120);
+    const subject = String(body.subject || '').trim().slice(0, 150);
+    const message = String(body.message || '').trim().slice(0, 2000);
     const host = (
       request.headers.get('x-forwarded-host') ||
       request.headers.get('host') ||
       ''
     ).toLowerCase();
-    const site = String(
-      body.site || (host.includes('rasoi.online') ? PARTNER_DOMAIN : CUSTOMER_DOMAIN)
-    ).trim();
+    const requestedSite = String(body.site || '').trim();
+    const site =
+      requestedSite === PARTNER_DOMAIN || (!requestedSite && host.includes('rasoi.online'))
+        ? PARTNER_DOMAIN
+        : CUSTOMER_DOMAIN;
 
     if (!name || name.length < 2) {
-      return NextResponse.json(
-        { success: false, error: 'Please enter your name.' },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: false, error: 'Please enter your name.' }, { status: 400 });
     }
     if (!EMAIL_RE.test(email)) {
       return NextResponse.json(
@@ -65,7 +100,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: `Could not notify support desk right now (${telegramResult.message}). Please email ${getSupportEmail()} directly.`,
+          error: `Could not deliver your message right now. Please email ${getSupportEmail()} directly.`,
         },
         { status: 502 }
       );
@@ -75,14 +110,14 @@ export async function POST(request: NextRequest) {
     await sendBrevoEmail({
       toEmail: email,
       toName: name,
-      subject: `[${ref}] We received your message: ${subject}`,
-      textContent: `Hi ${name},\n\nThank you for contacting ${site}. Your message (Ref: ${ref}) has been forwarded to our support team and we will reply to ${email} shortly.\n\nYour message:\n"${message}"\n\nSupport Email: ${getSupportEmail()}`,
+      subject: `[${ref}] Message received: ${subject}`,
+      textContent: `Hi ${name},\n\nThank you for writing via ${site}. Your message (Ref: ${ref}) has been received and we will reply to ${email} shortly.\n\nYour message:\n"${message}"\n\nSupport Email: ${getSupportEmail()}`,
     }).catch(() => undefined);
 
     return NextResponse.json({
       success: true,
       ref,
-      message: 'Message sent! Our support team has been notified and will reply to your email.',
+      message: 'Message sent! We have been notified and will reply to your email.',
     });
   } catch {
     return NextResponse.json(

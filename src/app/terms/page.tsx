@@ -31,17 +31,17 @@ export default function TermsOfServicePage() {
         <section className="bg-stone-50 border border-stone-200 rounded-2xl p-6 space-y-3">
           <h2 className="text-base font-extrabold text-stone-900 flex items-center gap-2">
             <ShieldAlert className="w-4 h-4 text-amber-600" />
-            <span>1. Informational &amp; Educational Purpose Only</span>
+            <span>1. Personal Informational Websites Only (Not a Registered Company)</span>
           </h2>
           <p>
-            <strong>{CUSTOMER_DOMAIN}</strong> and <strong>{PARTNER_DOMAIN}</strong> provide free browser-based calculators, meal planners, QR menu templates, and educational guides for Indian home cooks and food entrepreneurs. We do not sell food, process customer food orders, collect subscription fees, or act as a food delivery marketplace.
+            <strong>{CUSTOMER_DOMAIN}</strong> and <strong>{PARTNER_DOMAIN}</strong> are independent personal informational websites and are not operated by a registered company or commercial entity. We publish free browser-based calculators, meal planners, QR menu templates, and informational articles only. We do not offer any commercial services, sell food, process orders, or collect subscription fees.
           </p>
         </section>
 
         <section className="space-y-2">
           <h2 className="text-base font-extrabold text-stone-900">2. Calculator &amp; FSSAI Tool Estimates</h2>
           <p>
-            All profit estimates, food cost percentages, meal-plan savings, and 14-digit FSSAI structural analyses are provided for informational convenience only. They do not constitute legal, tax, accounting, or regulatory advice. Before launching a food business or relying on any FSSAI license status, always verify official rules and registrations directly at{' '}
+            All profit estimates, food cost percentages, meal-plan savings, and 14-digit FSSAI structural analyses are provided for informational convenience only. They do not constitute legal, tax, accounting, or regulatory advice. Before starting any food activity or relying on any FSSAI license status, always verify official rules and registrations directly at{' '}
             <a
               href="https://foscos.fssai.gov.in/"
               target="_blank"
@@ -57,14 +57,14 @@ export default function TermsOfServicePage() {
         <section className="space-y-2">
           <h2 className="text-base font-extrabold text-stone-900">3. Advertising &amp; Affiliate Links</h2>
           <p>
-            To keep all calculators and guides free to use, these websites may display third-party advertisements (such as Google AdSense) and include affiliate links to external marketplaces (such as Amazon.in). Clicking an external affiliate link or purchasing from a third-party seller is governed solely by that seller’s own terms and policies.
+            These websites may display third-party advertisements (such as Google AdSense) and include Amazon.in Associates affiliate links. Clicking an external link or purchasing from a third-party seller such as Amazon.in is governed solely by that seller’s own terms and policies.
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-extrabold text-stone-900">4. Governing Law</h2>
+          <h2 className="text-base font-extrabold text-stone-900">4. Governing Law &amp; Contact</h2>
           <p>
-            These Terms are governed by the laws of India. If you have any questions, please reach out via our{' '}
+            These Terms are governed by the laws of India. Questions may be sent via email on our{' '}
             <Link href="/contact" className="text-orange-700 font-bold underline">
               Contact page
             </Link>

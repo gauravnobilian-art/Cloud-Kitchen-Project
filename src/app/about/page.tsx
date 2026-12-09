@@ -17,49 +17,49 @@ export default function AboutPage() {
       <div className="space-y-3 border-b border-stone-200 pb-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100 text-orange-900 text-xs font-bold">
           <ChefHat className="w-3.5 h-3.5" />
-          <span>About Our Platform</span>
+          <span>Independent Informational Websites</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
-          About The Cloud Kitchen &amp; Rasoi.online
+          About {CUSTOMER_DOMAIN} &amp; {PARTNER_DOMAIN}
         </h1>
         <p className="text-sm text-stone-600">
-          An independent Indian knowledge hub and free browser toolkit for home cooks, tiffin planners, and aspiring cloud-kitchen operators.
+          Independent personal informational websites sharing free kitchen calculators, Indian meal guides, and curated product links.
         </p>
       </div>
 
       <div className="space-y-6 text-sm leading-relaxed text-stone-700">
         <p>
-          <strong>{CUSTOMER_DOMAIN}</strong> and <strong>{PARTNER_DOMAIN}</strong> are free educational and utility websites created to help Indian households plan affordable home-cooked meals and help independent food creators understand unit economics, FSSAI compliance, and lean kitchen operations.
+          <strong>{CUSTOMER_DOMAIN}</strong> and <strong>{PARTNER_DOMAIN}</strong> are independent, personal informational websites—not a registered company, corporate entity, food business, or service provider. We do not sell food, offer software subscriptions, or provide commercial services.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-white border border-stone-200 rounded-2xl p-5 space-y-2">
             <Calculator className="w-5 h-5 text-orange-600" />
-            <h2 className="font-extrabold text-stone-900 text-sm">100% Free Calculators</h2>
+            <h2 className="font-extrabold text-stone-900 text-sm">100% Free Browser Tools</h2>
             <p className="text-xs text-stone-600">
-              Instant profit margin, delivery savings, and weekly tiffin planning tools with zero paywalls or signups.
+              Instant meal planning, cost comparison, and kitchen math tools running free in your browser with no signups.
             </p>
           </div>
           <div className="bg-white border border-stone-200 rounded-2xl p-5 space-y-2">
             <ShieldCheck className="w-5 h-5 text-emerald-600" />
-            <h2 className="font-extrabold text-stone-900 text-sm">Transparent Information</h2>
+            <h2 className="font-extrabold text-stone-900 text-sm">No Services Offered</h2>
             <p className="text-xs text-stone-600">
-              We do not sell food, collect commissions, or act as a registered food delivery aggregator.
+              We do not prepare or deliver food, process payments, or act as a food delivery intermediary.
             </p>
           </div>
           <div className="bg-white border border-stone-200 rounded-2xl p-5 space-y-2">
             <Sparkles className="w-5 h-5 text-amber-600" />
             <h2 className="font-extrabold text-stone-900 text-sm">Ad &amp; Affiliate Supported</h2>
             <p className="text-xs text-stone-600">
-              Our free tools are kept online through display advertising and clearly marked affiliate links to kitchen equipment.
+              These websites are supported by display advertising and Amazon.in Associates affiliate links.
             </p>
           </div>
         </div>
 
         <div className="bg-stone-100 border border-stone-200 rounded-2xl p-5 text-xs text-stone-700">
-          Have a question, correction, sponsorship inquiry, or feedback? Visit our{' '}
+          Have a question, correction, or inquiry? Use our{' '}
           <Link href="/contact" className="text-orange-700 font-bold underline">
-            Contact &amp; Inquiries page
+            Email Contact Form
           </Link>
           .
         </div>
