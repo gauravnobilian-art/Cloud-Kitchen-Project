@@ -118,6 +118,16 @@ export const HOME_KITCHEN_AMAZON_PICKS: AmazonProductPick[] = [
     searchQuery: 'air fryer 4 litre india bestseller low price',
   },
   {
+    id: 'electric-kettle-steel',
+    audience: 'b2c',
+    name: '1.5L Stainless Steel Electric Kettle (Auto Cut-Off)',
+    category: 'Cookware & Appliances',
+    badge: '4★+ Most Reviewed · Under ₹800',
+    description: '1500W stainless-steel electric kettle for fast boiling water, tea, coffee, and hostel meals.',
+    whyItMatters: 'One of Amazon India’s highest-reviewed everyday budget appliances for students and homes.',
+    searchQuery: 'stainless steel electric kettle 1.5 litre bestseller under 800',
+  },
+  {
     id: 'clay-handi-biryani-pot',
     audience: 'b2c',
     name: 'Earthen Clay Biryani & Dal Handi Pot with Lid',

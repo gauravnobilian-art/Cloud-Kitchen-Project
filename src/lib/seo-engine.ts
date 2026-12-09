@@ -207,6 +207,33 @@ export const BUYER_PICK_GUIDES: BuyerPickGuide[] = [
       },
     ],
   },
+  {
+    slug: 'best-electric-kettle-hostel-office-india',
+    audience: 'b2c',
+    seoTitle: 'Best 1.5L Stainless Steel Electric Kettle in India (4★+ Under ₹800)',
+    seoDescription:
+      'Compare 4★+ top-reviewed 1.5L stainless steel electric kettles in India for tea, coffee, boiling water, and hostel cooking at lowest Amazon.in rates.',
+    keywords: ['best electric kettle under 800 india', '1.5l stainless steel kettle', 'hostel electric kettle'],
+    headline: 'Best 1.5L Stainless Steel Electric Kettles (4★+ Under ₹800)',
+    intro:
+      'A 1500W stainless steel electric kettle with auto cut-off boils 1.5L of water in minutes for winter tea, coffee, oats, and hostel snacks while consuming minimal electricity.',
+    productId: 'electric-kettle-steel',
+    buyingChecklist: [
+      'Choose 304 stainless steel interior with concealed heating element for easy cleaning',
+      'Verify 1500W power rating, auto shut-off, and boil-dry safety protection',
+      'Pick a 360-degree cordless swivel base with a cool-touch handle',
+    ],
+    faqs: [
+      {
+        q: 'Is a 1.5L electric kettle enough for a hostel room or small family?',
+        a: 'Yes—1.5L comfortably makes 4–6 cups of tea/coffee or boils water for instant meals in under 4 minutes.',
+      },
+      {
+        q: 'How do you clean mineral scale inside a stainless steel kettle?',
+        a: 'Boil water with 1 tablespoon of white vinegar or lemon juice, let it sit 15 minutes, then rinse cleanly.',
+      },
+    ],
+  },
 ];
 
 export function getBuyerPickBySlug(slug: string): BuyerPickGuide | undefined {
