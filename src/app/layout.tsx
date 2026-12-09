@@ -77,6 +77,9 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-title" content="The Cloud Kitchen" />
         <meta name="google-site-verification" content="_Dk4Dha2ve0Y76ntvtKTJQOWkOxazhETKE5BiOlzGb4" />
         <meta name="google-site-verification" content="6FO0tnIcpGF5SMqzDsHPJiTLFKi0mAPDaszBTbI7fV0" />
+        {ADSENSE_CLIENT ? (
+          <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
+        ) : null}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
