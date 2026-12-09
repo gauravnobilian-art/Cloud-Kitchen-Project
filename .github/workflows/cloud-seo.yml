@@ -1,0 +1,16 @@
+name: Cloud SEO & Periodic Refresh
+on:
+  schedule:
+    - cron: '15 */6 * * *'
+  workflow_dispatch:
+jobs:
+  cloud-refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refresh both domains and live feeds
+        run: |
+          curl -fsS "https://thecloudkitchen.online/" > /dev/null
+          curl -fsS "https://rasoi.online/" > /dev/null
+          curl -fsS "https://thecloudkitchen.online/api/live-feed?channel=consumer" > /dev/null
+          curl -fsS "https://rasoi.online/api/live-feed?channel=partner" > /dev/null
+          echo "Done"
