@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  getSupportEmail,
   sendBrevoEmail,
   sendTelegramSupportAlert,
 } from '@/lib/support';
@@ -100,18 +99,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: `Could not deliver your message right now. Please email ${getSupportEmail()} directly.`,
+          error: 'Could not deliver your message right now. Please try again shortly.',
         },
         { status: 502 }
       );
     }
 
-    // Best-effort auto-acknowledgement email to visitor
+    // Best-effort auto-acknowledgement email to visitor (No-Reply)
     await sendBrevoEmail({
       toEmail: email,
       toName: name,
       subject: `[${ref}] Message received: ${subject}`,
-      textContent: `Hi ${name},\n\nThank you for writing via ${site}. Your message (Ref: ${ref}) has been received and we will reply to ${email} shortly.\n\nYour message:\n"${message}"\n\nSupport Email: ${getSupportEmail()}`,
+      textContent: `Hi ${name},\n\nThank you for writing via ${site}. Your message (Ref: ${ref}) has been received and we will reply to ${email} shortly.\n\nYour message:\n"${message}"\n\n---\nThis is an automated no-reply message. To send a follow-up, please use https://${site}/contact`,
     }).catch(() => undefined);
 
     return NextResponse.json({

@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
       toEmail: payload.toEmail,
       toName: payload.toName,
       subject: emailSubject,
-      textContent: `Hi ${payload.toName},\n\n${replyMessage}\n\n— ${payload.site}`,
+      textContent: `Hi ${payload.toName},\n\n${replyMessage}\n\n— ${payload.site}\n\nPlease do not reply directly to this email. For any follow-up, use https://${payload.site}/contact`,
     });
 
     if (!emailResult.success) {

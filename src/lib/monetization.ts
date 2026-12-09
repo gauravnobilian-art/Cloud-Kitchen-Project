@@ -9,8 +9,6 @@ export const ADSENSE_CLIENT =
 export const ADSENSE_SLOT_BANNER = process.env.NEXT_PUBLIC_ADSENSE_SLOT_BANNER || '';
 export const ADSENSE_SLOT_INLINE = process.env.NEXT_PUBLIC_ADSENSE_SLOT_INLINE || '';
 export const AMAZON_AFFILIATE_TAG = process.env.NEXT_PUBLIC_AMAZON_TAG || 'itisha001063-21';
-export const CONTACT_EMAIL =
-  process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'support@thecloudkitchen.online';
 
 export type AmazonSortMode = 'review-rank' | 'price-asc-rank';
 

@@ -144,21 +144,11 @@ function QuickReplyForm() {
           <button
             type="submit"
             disabled={sending}
-            className="flex-1 py-3 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
+            className="w-full py-3 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
           >
             <Send className="w-4 h-4" />
-            <span>{sending ? 'Sending Email...' : 'Send Email Reply Now'}</span>
+            <span>{sending ? 'Sending Email...' : 'Send No-Reply Email Response'}</span>
           </button>
-
-          {ticket && (
-            <a
-              href={`mailto:${ticket.toEmail}?subject=${encodeURIComponent(`Re: ${ticket.subject} [${ticket.ref}]`)}`}
-              className="py-3 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold flex items-center justify-center gap-1.5"
-            >
-              <Mail className="w-4 h-4" />
-              <span>Open Email App Instead</span>
-            </a>
-          )}
         </div>
       </form>
     </div>

@@ -2,7 +2,6 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { CUSTOMER_DOMAIN, PARTNER_DOMAIN } from '@/lib/domains';
-import { CONTACT_EMAIL } from '@/lib/monetization';
 
 export default function PrivacyPolicyPage() {
   return (
@@ -79,10 +78,10 @@ export default function PrivacyPolicyPage() {
         <section className="space-y-2">
           <h2 className="text-base font-extrabold text-stone-900">4. Contact</h2>
           <p>
-            For any privacy questions or inquiries under applicable Indian law, please email{' '}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="text-orange-700 font-bold underline">
-              {CONTACT_EMAIL}
-            </a>
+            For any privacy questions or inquiries under applicable Indian law, please submit a message via our{' '}
+            <Link href="/contact" className="text-orange-700 font-bold underline">
+              Contact Us form
+            </Link>
             .
           </p>
         </section>

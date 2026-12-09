@@ -2,8 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, Mail, Send, AlertCircle } from 'lucide-react';
-import { CONTACT_EMAIL } from '@/lib/monetization';
+import { ArrowLeft, CheckCircle2, MessageSquare, Send, AlertCircle, ShieldCheck } from 'lucide-react';
 import { CUSTOMER_DOMAIN, PARTNER_DOMAIN } from '@/lib/domains';
 
 export default function ContactPage() {
@@ -16,8 +15,6 @@ export default function ContactPage() {
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-
-  const mailtoSubject = encodeURIComponent(`Support Inquiry (${CUSTOMER_DOMAIN} / ${PARTNER_DOMAIN})`);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +46,7 @@ export default function ContactPage() {
         setErrorMsg(data.error || 'Could not submit your message.');
       }
     } catch {
-      setErrorMsg('Network error. Please try emailing our support email directly.');
+      setErrorMsg('Network error. Please try submitting the form again in a moment.');
     } finally {
       setSubmitting(false);
     }
@@ -67,38 +64,33 @@ export default function ContactPage() {
 
       <div className="space-y-3 border-b border-stone-200 pb-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100 text-orange-900 text-xs font-bold">
-          <Mail className="w-3.5 h-3.5" />
-          <span>Email &amp; Contact Form Only</span>
+          <MessageSquare className="w-3.5 h-3.5" />
+          <span>Contact Us Form</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
-          Contact Support
+          Contact Us
         </h1>
         <p className="text-sm text-stone-600 max-w-2xl">
           Have a question, feedback, or privacy request regarding <strong>{CUSTOMER_DOMAIN}</strong> or{' '}
-          <strong>{PARTNER_DOMAIN}</strong>? Send an email or submit the form below. (Email-only contact—no phone calls or WhatsApp.)
+          <strong>{PARTNER_DOMAIN}</strong>? Submit the form below and we will reply directly to your email address.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Support Email Card */}
+        {/* Form Info Card (No email/phone/WhatsApp exposed) */}
         <div className="lg:col-span-5 space-y-4">
           <div className="bg-white rounded-3xl border border-stone-200 p-6 space-y-4 shadow-sm">
             <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center">
-              <Mail className="w-5 h-5" />
+              <ShieldCheck className="w-5 h-5" />
             </div>
-            <h2 className="text-lg font-black text-stone-900">Support Email ID</h2>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Send an email anytime for content corrections, product feedback, or inquiries:
-            </p>
-            <a
-              href={`mailto:${CONTACT_EMAIL}?subject=${mailtoSubject}`}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-extrabold transition-colors break-all"
-            >
-              <Mail className="w-3.5 h-3.5 shrink-0" />
-              <span>{CONTACT_EMAIL}</span>
-            </a>
-            <p className="text-[11px] text-stone-500 pt-1">
-              Independent informational websites (not a registered company). Email &amp; form inquiries only.
+            <h2 className="text-lg font-black text-stone-900">How Replies Work</h2>
+            <ul className="space-y-2.5 text-xs text-stone-600 leading-relaxed">
+              <li>• Submit your question or feedback using the Contact Us form.</li>
+              <li>• You will receive our response at the email address you provide (sent from a no-reply address).</li>
+              <li>• If you need to follow up, simply submit a new message through this form.</li>
+            </ul>
+            <p className="text-[11px] text-stone-500 pt-2 border-t border-stone-100">
+              Independent informational websites (not a registered company). Form-only contact—no phone calls or WhatsApp.
             </p>
           </div>
         </div>
@@ -122,7 +114,6 @@ export default function ContactPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Hidden honeypot field for spam bots */}
             <input
               type="text"
               name="website"
@@ -208,7 +199,7 @@ export default function ContactPage() {
               className="w-full py-3 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
             >
               <Send className="w-4 h-4" />
-              <span>{submitting ? 'Sending Message...' : 'Send Support Message'}</span>
+              <span>{submitting ? 'Sending Message...' : 'Send Message'}</span>
             </button>
           </form>
         </div>

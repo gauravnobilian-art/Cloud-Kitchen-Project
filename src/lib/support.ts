@@ -20,8 +20,8 @@ export interface SupportReplyPayload {
   exp: number;
 }
 
-export function getSupportEmail(): string {
-  return process.env.NEXT_PUBLIC_CONTACT_EMAIL || `support@${CUSTOMER_DOMAIN}`;
+export function getNoReplyEmail(): string {
+  return process.env.NO_REPLY_EMAIL || `noreply@${CUSTOMER_DOMAIN}`;
 }
 
 function getTelegramCredentials() {
@@ -34,8 +34,8 @@ function getTelegramCredentials() {
 function getBrevoCredentials() {
   return {
     apiKey: (process.env.BREVO_API_KEY || '').trim(),
-    senderEmail: (process.env.BREVO_SENDER_EMAIL || getSupportEmail()).trim(),
-    senderName: (process.env.BREVO_SENDER_NAME || 'The Cloud Kitchen').trim(),
+    senderEmail: (process.env.BREVO_SENDER_EMAIL || getNoReplyEmail()).trim(),
+    senderName: (process.env.BREVO_SENDER_NAME || 'The Cloud Kitchen (No-Reply)').trim(),
   };
 }
 
@@ -117,7 +117,7 @@ export async function sendBrevoEmail(params: {
       },
       body: JSON.stringify({
         sender: { name: senderName, email: senderEmail },
-        replyTo: { email: params.replyToEmail || getSupportEmail(), name: senderName },
+        replyTo: { email: params.replyToEmail || getNoReplyEmail(), name: senderName },
         to: [{ email: params.toEmail, name: params.toName || params.toEmail }],
         subject: params.subject,
         textContent: params.textContent,
