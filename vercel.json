@@ -1,5 +1,15 @@
 {
   "framework": "nextjs",
   "buildCommand": "npm run build",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "crons": [
+    {
+      "path": "/api/live-feed?channel=consumer&fresh=1",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/live-feed?channel=partner&fresh=1",
+      "schedule": "15 3 * * *"
+    }
+  ]
 }
