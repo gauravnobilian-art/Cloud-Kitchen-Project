@@ -18,6 +18,7 @@ import {
   getDailyConsumerDishSpotlight,
   getIstDateInfo,
 } from '@/lib/live-content';
+import { getAutoSeoPulse } from '@/lib/seo-engine';
 import { HOME_KITCHEN_AMAZON_PICKS, buildAmazonSearchUrl } from '@/lib/monetization';
 import HomeSavingsWidget from '@/components/HomeSavingsWidget';
 import LiveFeedSection from '@/components/LiveFeedSection';
@@ -36,6 +37,7 @@ export default async function HomePage() {
   const { dayIndex, displayDate } = getIstDateInfo();
   const dailyDish = getDailyConsumerDishSpotlight(dayIndex);
   const consumerFeed = await getConsumerFoodFeed();
+  const seoPulse = await getAutoSeoPulse('b2c');
 
   const consumerGuides = CULINARY_GUIDES.filter(
     (g) => g.category === 'Home Food' || g.category === 'Regional Specialty'
@@ -221,12 +223,33 @@ export default async function HomePage() {
         </section>
 
         {/* B2C Home Kitchen Amazon Picks */}
-        <AmazonProductGrid
-          title="Top Home Kitchen Appliances, Cookware &amp; Tiffins"
-          subtitle="Popular Amazon.in picks for Indian home cooking, zero-leak office tiffins, and weekly meal prep."
-          items={HOME_KITCHEN_AMAZON_PICKS}
-          columns={4}
-        />
+        <div className="space-y-4">
+          <AmazonProductGrid
+            title="Top Home Kitchen Appliances, Cookware &amp; Tiffins"
+            subtitle="Popular Amazon.in picks for Indian home cooking, zero-leak office tiffins, and weekly meal prep."
+            items={HOME_KITCHEN_AMAZON_PICKS}
+            columns={4}
+          />
+          <div className="rounded-2xl bg-amber-50/70 border border-amber-200 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-extrabold text-amber-950">Trending Buyer Searches:</span>
+              {seoPulse.trendingSearchLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow sponsored"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-amber-200 font-bold text-stone-800 hover:border-amber-400"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+            <Link href="/picks" className="font-extrabold text-orange-700 hover:underline">
+              All Buying Guides →
+            </Link>
+          </div>
+        </div>
 
         <AdSlot variant="inline" />
       </div>

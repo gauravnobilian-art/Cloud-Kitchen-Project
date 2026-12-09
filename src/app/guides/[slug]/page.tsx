@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -10,6 +11,20 @@ export function generateStaticParams() {
   return CULINARY_GUIDES.map((g) => ({ slug: g.slug }));
 }
 
+export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+  const guide = getGuideBySlug(params.slug);
+  if (!guide) return { title: 'Guide Not Found' };
+  return {
+    title: `${guide.title} | The Cloud Kitchen`,
+    description: guide.subtitle,
+    openGraph: {
+      title: guide.title,
+      description: guide.subtitle,
+      type: 'article',
+    },
+  };
+}
+
 export default function GuideDetailPage({ params }: { params: { slug: string } }) {
   const guide = getGuideBySlug(params.slug);
   if (!guide) return notFound();
@@ -18,8 +33,20 @@ export default function GuideDetailPage({ params }: { params: { slug: string } }
     guide.recommendedGearIds.includes(item.id)
   );
 
+  const articleSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: guide.title,
+    description: guide.subtitle,
+    inLanguage: 'en-IN',
+  };
+
   return (
     <article className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+      />
       <Link
         href="/guides"
         className="inline-flex items-center gap-2 text-xs font-bold text-stone-600 hover:text-stone-900 bg-stone-100 px-3 py-1.5 rounded-lg transition-colors"

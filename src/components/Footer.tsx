@@ -70,6 +70,11 @@ export default function Footer() {
               <h3 className="text-white font-bold text-xs uppercase tracking-wider">Guides &amp; Gear</h3>
               <ul className="space-y-2 text-xs text-stone-400">
                 <li>
+                  <Link href="/picks" className="hover:text-white transition-colors">
+                    4★+ Buyer Guides &amp; Top Picks
+                  </Link>
+                </li>
+                <li>
                   <Link href="/guides" className="hover:text-white transition-colors">
                     All Culinary &amp; Cost Guides
                   </Link>

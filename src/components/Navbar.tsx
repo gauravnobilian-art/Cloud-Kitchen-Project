@@ -88,6 +88,16 @@ export default function Navbar() {
                 Profit Calculator
               </Link>
               <Link
+                href="/picks"
+                className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                  isActive('/picks')
+                    ? 'bg-stone-100 text-stone-900 font-bold'
+                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
+                }`}
+              >
+                Top Picks
+              </Link>
+              <Link
                 href="/guides"
                 className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
                   isActive('/guides')
@@ -162,6 +172,9 @@ export default function Navbar() {
             </Link>
             <Link href="/tools/qr-menu-maker" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2.5 rounded-xl text-stone-600 hover:bg-stone-50">
               Printable QR Menu Maker
+            </Link>
+            <Link href="/picks" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2.5 rounded-xl text-stone-600 hover:bg-stone-50">
+              Top Reviewed Buying Guides
             </Link>
             <Link href="/guides" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2.5 rounded-xl text-stone-600 hover:bg-stone-50">
               Culinary &amp; Kitchen Guides

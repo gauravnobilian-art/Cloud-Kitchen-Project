@@ -21,6 +21,7 @@ import {
   getIstDateInfo,
   getPartnerIndustryFeed,
 } from '@/lib/live-content';
+import { getAutoSeoPulse } from '@/lib/seo-engine';
 import LiveFeedSection from '@/components/LiveFeedSection';
 import AmazonProductGrid from '@/components/AmazonProductGrid';
 import AdSlot from '@/components/AdSlot';
@@ -37,6 +38,7 @@ export default async function RasoiPortalLandingPage() {
   const { dayIndex, displayDate } = getIstDateInfo();
   const dailyTip = getDailyChefTip(dayIndex);
   const partnerFeed = await getPartnerIndustryFeed();
+  const seoPulse = await getAutoSeoPulse('b2b');
 
   const featuredGear = KITCHEN_GEAR_ITEMS.slice(0, 8);
   const businessGuides = CULINARY_GUIDES.filter((g) => g.category === 'Business Guide');
@@ -239,10 +241,29 @@ export default async function RasoiPortalLandingPage() {
             items={featuredGear}
             columns={4}
           />
-          <div className="text-right">
-            <Link href="/gear" className="text-xs font-extrabold text-orange-600 hover:underline">
-              View Complete 12-Item Kitchen Catalog →
-            </Link>
+          <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-extrabold text-emerald-950">Trending Kitchen Supplies:</span>
+              {seoPulse.trendingSearchLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow sponsored"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 font-bold text-stone-800 hover:border-emerald-400"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+            <div className="flex items-center gap-4">
+              <Link href="/picks" className="font-extrabold text-emerald-800 hover:underline">
+                Buyer Guides →
+              </Link>
+              <Link href="/gear" className="font-extrabold text-orange-600 hover:underline">
+                Complete 12-Item Catalog →
+              </Link>
+            </div>
           </div>
           <AdSlot variant="inline" className="mt-4" />
         </section>
