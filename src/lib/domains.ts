@@ -1,8 +1,8 @@
 /**
  * Multi-Domain Routing & Cross-Domain Link Helper
- * Configures the segregation between:
- * 1. thecloudkitchen.online (Customer Marketplace)
- * 2. rasoi.online (Partner / Super Admin Command Center)
+ * Configures the two connected domains:
+ * 1. thecloudkitchen.online (Food Lover Hub: Tiffin Planner, Meal Savings & Regional Guides)
+ * 2. rasoi.online (Home Chef Toolkit: Profit Calculator, FSSAI Guide, QR Maker & Gear)
  */
 
 export const CUSTOMER_DOMAIN = process.env.NEXT_PUBLIC_CUSTOMER_DOMAIN || 'thecloudkitchen.online';
@@ -13,13 +13,12 @@ export function isProductionEnvironment(): boolean {
 }
 
 /**
- * Get full URL for Customer Storefront routes
+ * Get full URL for thecloudkitchen.online routes
  */
 export function getCustomerUrl(path = '/'): string {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   if (typeof window !== 'undefined') {
     const host = window.location.host;
-    // In local development, stay on current origin unless specifically testing cross-domain
     if (host.includes('localhost') || host.includes('127.0.0.1')) {
       return cleanPath;
     }
@@ -28,14 +27,14 @@ export function getCustomerUrl(path = '/'): string {
 }
 
 /**
- * Get full URL for Partner / Admin routes
+ * Get full URL for rasoi.online routes
  */
-export function getPartnerUrl(path = '/partner/login'): string {
+export function getPartnerUrl(path = '/'): string {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   if (typeof window !== 'undefined') {
     const host = window.location.host;
-    // In local development, stay on current origin unless specifically testing cross-domain
     if (host.includes('localhost') || host.includes('127.0.0.1')) {
+      if (cleanPath === '/') return '/rasoi';
       return cleanPath;
     }
   }

@@ -1,7 +1,7 @@
 {
   "name": "The Cloud Kitchen",
   "short_name": "CloudKitchen",
-  "description": "Direct Food Delivery from Independent Cloud Kitchens with 0% Commission and FSSAI Verification",
+  "description": "Free Indian meal planners, cloud kitchen profit calculators, FSSAI guides, and home cooking playbooks.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

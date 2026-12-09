@@ -1,41 +1,44 @@
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import './globals.css';
 import { CartProvider } from '@/context/CartContext';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { ADSENSE_CLIENT } from '@/lib/monetization';
+
+const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://thecloudkitchen.online';
 
 export const metadata: Metadata = {
-  title: 'The Cloud Kitchen | Bharat’s Direct Cloud Kitchen & Food Ordering Network',
-  description: 'Order authentic thalis, slow-cooked Awadhi biryani handis, and pure Satvik meals directly from verified Indian home chefs and cloud kitchens. ₹501 onboarding, ₹201/mo flat, 0% commissions.',
+  metadataBase: new URL(BASE_URL),
+  title: 'The Cloud Kitchen | Free Indian Meal Planner, Food Cost Tools & Home Chef Guides',
+  description:
+    'Free Indian cloud kitchen & home food hub: weekly tiffin meal planner, homemade vs delivery savings calculator, FSSAI compliance guides, and kitchen startup tools.',
   keywords: [
     'cloud kitchen India',
-    'home chef food delivery',
-    'authentic Indian thali delivery',
-    'dum biryani online order',
-    'FSSAI verified cloud kitchen',
-    '0 percent commission food delivery',
-    'Bharat cloud kitchen network'
+    'cloud kitchen profit calculator',
+    'tiffin meal planner India',
+    'FSSAI basic registration guide',
+    'homemade vs delivery cost calculator',
+    'home chef toolkit India',
+    'rasoi online tools',
   ],
   authors: [{ name: 'The Cloud Kitchen India' }],
   creator: 'The Cloud Kitchen',
   publisher: 'The Cloud Kitchen',
-  formatDetection: {
-    email: false,
-    address: true,
-    telephone: true,
-  },
   openGraph: {
-    title: 'The Cloud Kitchen | Made for India, Built for Chefs',
-    description: 'Empowering local Indian homemakers, cloud chefs, and dhabas with direct customer orders and 0% commission. 100% FSSAI verified.',
-    url: 'https://thecloudkitchen.in',
+    title: 'The Cloud Kitchen | Free Food Cost Calculators, Meal Planner & Guides',
+    description:
+      'Plan weekly homestyle tiffins, calculate cloud kitchen profit margins, verify 14-digit FSSAI numbers, and explore Indian culinary guides—100% free.',
+    url: BASE_URL,
     siteName: 'The Cloud Kitchen',
     locale: 'en_IN',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'The Cloud Kitchen | Bharat’s Direct Cloud Kitchen Network',
-    description: 'Direct food delivery from verified independent cloud kitchens across India.',
+    title: 'The Cloud Kitchen | Free Tools for Indian Home Chefs & Food Lovers',
+    description:
+      'Weekly tiffin meal planner, cloud kitchen margin calculator, FSSAI analyzer, and printable QR menu maker.',
   },
   manifest: '/manifest.json',
   icons: {
@@ -60,14 +63,10 @@ export default function RootLayout({
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'The Cloud Kitchen',
-    url: 'https://thecloudkitchen.in',
-    description: 'Direct food delivery platform connecting Indian food lovers with FSSAI-verified cloud kitchens.',
+    url: BASE_URL,
+    description:
+      'Free Indian cloud kitchen & home-food hub featuring interactive calculators, meal planners, FSSAI guides, and culinary articles.',
     inLanguage: 'en-IN',
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: 'https://thecloudkitchen.in/?search={search_term_string}',
-      'query-input': 'required name=search_term_string',
-    },
   };
 
   return (
@@ -83,6 +82,14 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col bg-[#fdfbf7] text-stone-900 font-sans selection:bg-orange-100 selection:text-orange-900">
+        {ADSENSE_CLIENT ? (
+          <Script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+            crossOrigin="anonymous"
+            strategy="afterInteractive"
+          />
+        ) : null}
         <CartProvider>
           <Navbar />
           <main className="flex-1">{children}</main>
