@@ -1,16 +1,22 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChefHat, Menu, X, Download, Calculator } from 'lucide-react';
 import InstallAppModal from './InstallAppModal';
-import { getPartnerUrl } from '@/lib/domains';
+import { getCustomerUrl, getPartnerUrl } from '@/lib/domains';
 
 export default function Navbar() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [installModalOpen, setInstallModalOpen] = useState(false);
+  const [isRasoiHost, setIsRasoiHost] = useState(false);
+
+  useEffect(() => {
+    const host = window.location.hostname.toLowerCase();
+    setIsRasoiHost(host.includes('rasoi.online') || pathname?.startsWith('/rasoi'));
+  }, [pathname]);
 
   const isActive = (path: string) => {
     if (path === '/' && pathname === '/') return true;
@@ -30,14 +36,24 @@ export default function Navbar() {
               <div>
                 <div className="flex items-center gap-1.5">
                   <span className="font-black text-xl tracking-tight text-stone-900">
-                    The Cloud <span className="text-orange-600 font-extrabold">Kitchen</span>
+                    {isRasoiHost ? (
+                      <>
+                        Rasoi<span className="text-orange-600 font-extrabold">.online</span>
+                      </>
+                    ) : (
+                      <>
+                        The Cloud <span className="text-orange-600 font-extrabold">Kitchen</span>
+                      </>
+                    )}
                   </span>
                   <span className="hidden sm:inline text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200">
-                    Free Tools &amp; Guides
+                    {isRasoiHost ? 'Home Chef Toolkit' : 'Food & Meal Hub'}
                   </span>
                 </div>
                 <p className="text-[11px] text-stone-500 font-medium">
-                  Indian Meal Planners, Cost Calculators &amp; Kitchen Playbooks
+                  {isRasoiHost
+                    ? 'Live FSSAI Updates, Profit Calculators & Chef Playbooks'
+                    : 'Daily Meal Ideas, Tiffin Planner & Indian Food Trends'}
                 </p>
               </div>
             </Link>
@@ -91,13 +107,22 @@ export default function Navbar() {
               >
                 Kitchen Gear
               </Link>
-              <a
-                href={getPartnerUrl('/')}
-                className="flex items-center gap-1.5 ml-2 px-3.5 py-2 rounded-xl text-xs font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 transition-colors"
-              >
-                <Calculator className="w-3.5 h-3.5 text-orange-600" />
-                <span>Rasoi Toolkit</span>
-              </a>
+              {isRasoiHost ? (
+                <a
+                  href={getCustomerUrl('/')}
+                  className="flex items-center gap-1.5 ml-2 px-3.5 py-2 rounded-xl text-xs font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 transition-colors"
+                >
+                  <span>Food Hub</span>
+                </a>
+              ) : (
+                <a
+                  href={getPartnerUrl('/')}
+                  className="flex items-center gap-1.5 ml-2 px-3.5 py-2 rounded-xl text-xs font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 transition-colors"
+                >
+                  <Calculator className="w-3.5 h-3.5 text-orange-600" />
+                  <span>Rasoi Toolkit</span>
+                </a>
+              )}
             </nav>
 
             <div className="flex items-center gap-2">
@@ -145,11 +170,11 @@ export default function Navbar() {
               Kitchen Equipment Checklist
             </Link>
             <a
-              href={getPartnerUrl('/')}
+              href={isRasoiHost ? getCustomerUrl('/') : getPartnerUrl('/')}
               onClick={() => setMobileMenuOpen(false)}
               className="block px-3 py-2.5 rounded-xl text-orange-700 bg-orange-50 hover:bg-orange-100"
             >
-              Rasoi.online Chef Toolkit
+              {isRasoiHost ? 'Visit The Cloud Kitchen (Food Hub)' : 'Visit Rasoi.online (Chef Toolkit)'}
             </a>
           </div>
         )}
