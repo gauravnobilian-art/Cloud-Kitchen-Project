@@ -86,7 +86,8 @@ function parseRssItems(xml: string, limit = 6): LiveNewsItem[] {
 async function fetchGoogleNewsRss(
   query: string,
   fallback: LiveNewsItem[],
-  limit = 6
+  limit = 6,
+  bypassCache = false
 ): Promise<{ items: LiveNewsItem[]; isLive: boolean; fetchedAtIst: string }> {
   const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-IN&gl=IN&ceid=IN:en`;
   const fetchedAtIst = getIstTimestampLabel();
@@ -96,7 +97,7 @@ async function fetchGoogleNewsRss(
     const timeout = setTimeout(() => controller.abort(), 4500);
     const res = await fetch(url, {
       signal: controller.signal,
-      next: { revalidate: 3600 },
+      ...(bypassCache ? { cache: 'no-store' as const } : { next: { revalidate: 3600 } }),
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; CloudKitchenHub/1.0)',
       },
@@ -195,22 +196,24 @@ const PARTNER_FALLBACK_NEWS: LiveNewsItem[] = [
 /**
  * Hourly live feed for thecloudkitchen.online (B2C food lovers, nutrition, grocery & recipes)
  */
-export async function getConsumerFoodFeed() {
+export async function getConsumerFoodFeed(bypassCache = false) {
   return fetchGoogleNewsRss(
     '("Indian thali" OR "home cooked food" OR "food prices India" OR "Indian street food" OR "biryani") when:7d',
     CONSUMER_FALLBACK_NEWS,
-    6
+    6,
+    bypassCache
   );
 }
 
 /**
  * Hourly live feed for rasoi.online (B2B cloud kitchens, FSSAI, food delivery & restaurant business)
  */
-export async function getPartnerIndustryFeed() {
+export async function getPartnerIndustryFeed(bypassCache = false) {
   return fetchGoogleNewsRss(
     '("cloud kitchen India" OR "FSSAI" OR "Zomato Swiggy commission" OR "restaurant business India") when:7d',
     PARTNER_FALLBACK_NEWS,
-    6
+    6,
+    bypassCache
   );
 }
 

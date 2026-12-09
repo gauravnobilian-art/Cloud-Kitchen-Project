@@ -28,7 +28,9 @@ export default function LiveFeedSection({
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      const res = await fetch(`/api/live-feed?channel=${channel}`, { cache: 'no-store' });
+      const res = await fetch(`/api/live-feed?channel=${channel}&fresh=1&t=${Date.now()}`, {
+        cache: 'no-store',
+      });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.items) && data.items.length > 0) {
