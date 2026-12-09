@@ -29,8 +29,8 @@ export default function RasoiPortalLandingPage() {
         <span>Rasoi.online · 100% Free Cloud Kitchen &amp; Home Chef Business Toolkit</span>
       </div>
 
-      {/* Hero Header */}
-      <header className="max-w-5xl mx-auto px-4 sm:px-6 pt-12 pb-8 text-center space-y-4">
+      {/* Hero Section */}
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-12 pb-8 text-center space-y-4">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-100 text-orange-950 text-xs font-black uppercase tracking-wider border border-orange-200">
           <ChefHat className="w-4 h-4 text-orange-600" />
           <span>rasoi.online · Free Home Chef Toolkit</span>
@@ -54,14 +54,14 @@ export default function RasoiPortalLandingPage() {
             <ExternalLink className="w-3.5 h-3.5 text-orange-600" />
           </a>
         </div>
-      </header>
+      </section>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 mb-8">
         <AdSlot variant="banner" />
       </div>
 
       {/* Primary Free Tools Grid */}
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white rounded-3xl p-7 border border-stone-200 shadow-sm flex flex-col justify-between space-y-5">
           <div className="space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center">
@@ -171,7 +171,7 @@ export default function RasoiPortalLandingPage() {
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
-      </main>
+      </section>
 
       {/* Recommended Startup Gear (Affiliate Showcase) */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-12 space-y-5">
@@ -216,8 +216,8 @@ export default function RasoiPortalLandingPage() {
         <AdSlot variant="inline" className="mt-6" />
       </section>
 
-      {/* Guides Callout & Footer */}
-      <footer className="max-w-5xl mx-auto px-4 sm:px-6 pt-12 text-center text-xs text-stone-500 space-y-4">
+      {/* Guides Callout */}
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-12 text-center text-xs text-stone-500 space-y-4">
         <div className="flex flex-wrap items-center justify-center gap-4 font-bold text-stone-600">
           <Link href="/guides" className="hover:text-orange-600 inline-flex items-center gap-1">
             <BookOpen className="w-3.5 h-3.5" /> Culinary Guides
@@ -238,8 +238,7 @@ export default function RasoiPortalLandingPage() {
             Terms
           </Link>
         </div>
-        <p>© {new Date().getFullYear()} Rasoi.online &amp; The Cloud Kitchen · Free Home Chef Tools for India</p>
-      </footer>
+      </section>
     </div>
   );
 }

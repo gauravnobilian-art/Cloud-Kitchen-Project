@@ -2,6 +2,7 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ArrowRight, Calculator, ExternalLink, Sparkles } from 'lucide-react';
 import {
   ADSENSE_CLIENT,
@@ -28,9 +29,11 @@ interface AdSlotProps {
  * are configured; otherwise renders a useful house tool/gear callout (never an empty box).
  */
 export default function AdSlot({ variant = 'inline', slotId, className = '' }: AdSlotProps) {
+  const pathname = usePathname();
   const resolvedSlot =
     slotId || (variant === 'banner' ? ADSENSE_SLOT_BANNER : ADSENSE_SLOT_INLINE);
   const canRenderAdSense = Boolean(ADSENSE_CLIENT && resolvedSlot);
+  const isOnProfitCalc = pathname === '/tools/profit-calculator';
 
   useEffect(() => {
     if (!canRenderAdSense) return;
@@ -74,15 +77,17 @@ export default function AdSlot({ variant = 'inline', slotId, className = '' }: A
               Free Home Chef Tool
             </p>
             <p className="text-sm font-bold text-stone-900">
-              Calculate your exact dish margin &amp; aggregator commission savings in 30 seconds
+              {isOnProfitCalc
+                ? 'Plan a 7-day Indian tiffin menu & calculate annual food-app savings'
+                : 'Calculate your exact dish margin & aggregator commission savings in 30 seconds'}
             </p>
           </div>
         </div>
         <Link
-          href="/tools/profit-calculator"
+          href={isOnProfitCalc ? '/tools/tiffin-planner' : '/tools/profit-calculator'}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold shrink-0 transition-colors"
         >
-          <span>Open Profit Calculator</span>
+          <span>{isOnProfitCalc ? 'Open Tiffin Planner' : 'Open Profit Calculator'}</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>

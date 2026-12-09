@@ -2,18 +2,12 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { ChefHat, ShieldCheck, Heart, Download, Scale } from 'lucide-react';
 import InstallAppModal from './InstallAppModal';
 import { getPartnerUrl } from '@/lib/domains';
 
 export default function Footer() {
-  const pathname = usePathname();
   const [installModalOpen, setInstallModalOpen] = useState(false);
-
-  if (pathname?.startsWith('/rasoi')) {
-    return null;
-  }
 
   return (
     <>

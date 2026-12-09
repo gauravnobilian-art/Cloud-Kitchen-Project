@@ -12,14 +12,6 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [installModalOpen, setInstallModalOpen] = useState(false);
 
-  const isAdminRoute = pathname?.startsWith('/admin');
-  const isPartnerDashboard = pathname?.startsWith('/partner/dashboard');
-  const isRasoiPortal = pathname?.startsWith('/rasoi');
-
-  if (isAdminRoute || isPartnerDashboard || isRasoiPortal) {
-    return null;
-  }
-
   const isActive = (path: string) => {
     if (path === '/' && pathname === '/') return true;
     if (path !== '/' && pathname?.startsWith(path)) return true;
