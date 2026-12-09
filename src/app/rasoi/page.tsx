@@ -14,7 +14,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { getCustomerUrl } from '@/lib/domains';
-import { KITCHEN_GEAR_ITEMS, buildAmazonSearchUrl } from '@/lib/monetization';
+import { KITCHEN_GEAR_ITEMS } from '@/lib/monetization';
 import { CULINARY_GUIDES } from '@/lib/guides';
 import {
   getDailyChefTip,
@@ -22,6 +22,7 @@ import {
   getPartnerIndustryFeed,
 } from '@/lib/live-content';
 import LiveFeedSection from '@/components/LiveFeedSection';
+import AmazonProductGrid from '@/components/AmazonProductGrid';
 import AdSlot from '@/components/AdSlot';
 
 export const revalidate = 3600;
@@ -37,7 +38,7 @@ export default async function RasoiPortalLandingPage() {
   const dailyTip = getDailyChefTip(dayIndex);
   const partnerFeed = await getPartnerIndustryFeed();
 
-  const featuredGear = KITCHEN_GEAR_ITEMS.slice(0, 4);
+  const featuredGear = KITCHEN_GEAR_ITEMS.slice(0, 8);
   const businessGuides = CULINARY_GUIDES.filter((g) => g.category === 'Business Guide');
 
   return (
@@ -231,46 +232,19 @@ export default async function RasoiPortalLandingPage() {
         </section>
 
         {/* Recommended Startup Gear (Affiliate Showcase) */}
-        <section className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <h3 className="text-xl font-black text-stone-900 flex items-center gap-2">
-                <PackageCheck className="w-5 h-5 text-orange-600" />
-                <span>Essential Cloud Kitchen Gear &amp; Packaging</span>
-              </h3>
-              <p className="text-xs text-stone-500">
-                Curated starter equipment on Amazon.in (affiliate links keep our tools free).
-              </p>
-            </div>
+        <section className="space-y-4">
+          <AmazonProductGrid
+            title="Essential Cloud Kitchen Gear, Thermal Printers &amp; Packaging"
+            subtitle="Vetted equipment and packaging supplies on Amazon.in for home chefs and tiffin kitchens."
+            items={featuredGear}
+            columns={4}
+          />
+          <div className="text-right">
             <Link href="/gear" className="text-xs font-extrabold text-orange-600 hover:underline">
-              View All 8 Checklist Items →
+              View Complete 12-Item Kitchen Catalog →
             </Link>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-            {featuredGear.map((item) => (
-              <a
-                key={item.id}
-                href={buildAmazonSearchUrl(item.searchQuery)}
-                target="_blank"
-                rel="noopener noreferrer nofollow sponsored"
-                className="bg-white rounded-2xl p-5 border border-stone-200 hover:border-orange-400 transition-colors flex flex-col justify-between space-y-3"
-              >
-                <div className="space-y-1.5">
-                  <div className="text-[10px] font-extrabold uppercase text-orange-700">
-                    {item.category} · {item.priceRange}
-                  </div>
-                  <h4 className="font-bold text-stone-900 text-sm">{item.name}</h4>
-                  <p className="text-stone-500 leading-relaxed">{item.whyItMatters}</p>
-                </div>
-                <span className="inline-flex items-center gap-1 font-extrabold text-orange-600">
-                  Check Amazon.in <ExternalLink className="w-3 h-3" />
-                </span>
-              </a>
-            ))}
-          </div>
-
-          <AdSlot variant="inline" className="mt-6" />
+          <AdSlot variant="inline" className="mt-4" />
         </section>
       </div>
     </div>

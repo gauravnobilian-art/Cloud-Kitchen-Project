@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { validateAndAnalyzeFSSAI, FSSAIVerificationResult } from '@/lib/fssai';
 import AdSlot from '@/components/AdSlot';
+import AmazonProductGrid from '@/components/AmazonProductGrid';
+import { KITCHEN_GEAR_ITEMS } from '@/lib/monetization';
 
 export default function FSSAICheckerPage() {
   const [licenseInput, setLicenseInput] = useState('10723001004589');
@@ -240,6 +242,16 @@ export default function FSSAICheckerPage() {
           </a>
         </div>
       </div>
+
+      <AmazonProductGrid
+        title="FSSAI Hygiene &amp; Food-Safety Starter Kit"
+        subtitle="Essential Schedule 4 compliance items for Indian home chefs and cloud kitchens."
+        items={KITCHEN_GEAR_ITEMS.filter((i) =>
+          ['hygiene-starter-pack', 'digital-food-thermometer', 'leak-proof-containers', 'tamper-evident-seals'].includes(i.id)
+        )}
+        columns={4}
+        compact
+      />
 
       <AdSlot variant="inline" />
     </div>

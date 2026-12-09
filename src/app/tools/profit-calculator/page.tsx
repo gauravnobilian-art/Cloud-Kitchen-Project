@@ -12,6 +12,8 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import AdSlot from '@/components/AdSlot';
+import AmazonProductGrid from '@/components/AmazonProductGrid';
+import { KITCHEN_GEAR_ITEMS } from '@/lib/monetization';
 
 export default function ProfitCalculatorPage() {
   const [dishPrice, setDishPrice] = useState(220);
@@ -301,6 +303,16 @@ export default function ProfitCalculatorPage() {
           </div>
         </div>
       </div>
+
+      <AmazonProductGrid
+        title="Equipment That Cuts Food &amp; Fuel Costs"
+        subtitle="Improve your dish margins immediately with portion scales, induction burners, and zero-leak packaging."
+        items={KITCHEN_GEAR_ITEMS.filter((i) =>
+          ['digital-weighing-scale', 'commercial-induction', 'leak-proof-containers', 'thermal-kot-printer'].includes(i.id)
+        )}
+        columns={4}
+        compact
+      />
 
       <AdSlot variant="inline" />
 

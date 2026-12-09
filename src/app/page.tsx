@@ -18,8 +18,10 @@ import {
   getDailyConsumerDishSpotlight,
   getIstDateInfo,
 } from '@/lib/live-content';
+import { HOME_KITCHEN_AMAZON_PICKS, buildAmazonSearchUrl } from '@/lib/monetization';
 import HomeSavingsWidget from '@/components/HomeSavingsWidget';
 import LiveFeedSection from '@/components/LiveFeedSection';
+import AmazonProductGrid from '@/components/AmazonProductGrid';
 import AdSlot from '@/components/AdSlot';
 
 export const revalidate = 3600;
@@ -126,6 +128,14 @@ export default async function HomePage() {
               >
                 Read Portion &amp; Cost Breakdown <ArrowRight className="w-3.5 h-3.5" />
               </Link>
+              <a
+                href={buildAmazonSearchUrl(`${dailyDish.title} cookware spices india`)}
+                target="_blank"
+                rel="noopener noreferrer nofollow sponsored"
+                className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-950 font-black inline-flex items-center gap-1 transition-colors"
+              >
+                Shop Cookware &amp; Staples on Amazon.in <ExternalLink className="w-3 h-3" />
+              </a>
             </div>
           </div>
 
@@ -209,6 +219,14 @@ export default async function HomePage() {
             ))}
           </div>
         </section>
+
+        {/* B2C Home Kitchen Amazon Picks */}
+        <AmazonProductGrid
+          title="Top Home Kitchen Appliances, Cookware &amp; Tiffins"
+          subtitle="Popular Amazon.in picks for Indian home cooking, zero-leak office tiffins, and weekly meal prep."
+          items={HOME_KITCHEN_AMAZON_PICKS}
+          columns={4}
+        />
 
         <AdSlot variant="inline" />
       </div>

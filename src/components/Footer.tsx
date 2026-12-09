@@ -134,7 +134,7 @@ export default function Footer() {
           </div>
 
           <div className="bg-stone-950/80 rounded-2xl p-4 border border-stone-800 text-[11px] text-stone-400 leading-relaxed">
-            <strong className="text-stone-300">Editorial &amp; Affiliate Notice:</strong> The Cloud Kitchen and Rasoi.online publish free calculators and informational guides only. We do not sell food, collect commissions, or process customer orders. This site may display third-party advertisements and affiliate links to external marketplaces such as Amazon.in.
+            <strong className="text-stone-300">Editorial &amp; Amazon Affiliate Disclosure:</strong> The Cloud Kitchen and Rasoi.online publish free calculators and informational guides only. We do not sell food, collect commissions from kitchens, or process customer orders. As an Amazon Associate, we earn from qualifying purchases made via our Amazon.in links, and this site may display third-party advertisements.
           </div>
 
           <div className="border-t border-stone-800 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-3">

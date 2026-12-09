@@ -5,6 +5,8 @@ import Link from 'next/link';
 import QRCode from 'qrcode';
 import { ArrowLeft, QrCode, Printer, Plus, Trash2, Download } from 'lucide-react';
 import AdSlot from '@/components/AdSlot';
+import AmazonProductGrid from '@/components/AmazonProductGrid';
+import { KITCHEN_GEAR_ITEMS } from '@/lib/monetization';
 
 interface MenuRow {
   id: string;
@@ -330,7 +332,16 @@ export default function QrMenuMakerPage() {
         </div>
       </div>
 
-      <div className="print:hidden">
+      <div className="print:hidden space-y-8">
+        <AmazonProductGrid
+          title="Display &amp; Packaging Supplies for Your QR Menu"
+          subtitle="Acrylic countertop QR stands, thermal printers, and tamper-evident delivery seals on Amazon.in."
+          items={KITCHEN_GEAR_ITEMS.filter((i) =>
+            ['acrylic-qr-standee', 'thermal-kot-printer', 'tamper-evident-seals'].includes(i.id)
+          )}
+          columns={3}
+          compact
+        />
         <AdSlot variant="inline" />
       </div>
     </div>

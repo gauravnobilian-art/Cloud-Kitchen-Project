@@ -4,6 +4,8 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CalendarDays, IndianRupee, Share2, UtensilsCrossed } from 'lucide-react';
 import AdSlot from '@/components/AdSlot';
+import AmazonProductGrid from '@/components/AmazonProductGrid';
+import { HOME_KITCHEN_AMAZON_PICKS } from '@/lib/monetization';
 
 type DietStyle = 'north-veg' | 'satvik-jain' | 'high-protein' | 'bihari-comfort';
 
@@ -290,6 +292,16 @@ export default function TiffinPlannerPage() {
           ))}
         </div>
       </div>
+
+      <AmazonProductGrid
+        title="Shop Weekly Tiffin Boxes, Containers &amp; Staples on Amazon.in"
+        subtitle="Everything needed to prep and pack this 7-day meal plan at home."
+        items={HOME_KITCHEN_AMAZON_PICKS.filter((i) =>
+          ['steel-tiffin-carrier', 'glass-meal-containers', 'aged-basmati-ghee-combo', 'digital-air-fryer'].includes(i.id)
+        )}
+        columns={4}
+        compact
+      />
 
       <AdSlot variant="inline" />
     </div>
