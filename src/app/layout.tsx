@@ -75,6 +75,8 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="The Cloud Kitchen" />
+        <meta name="google-site-verification" content="_Dk4Dha2ve0Y76ntvtKTJQOWkOxazhETKE5BiOlzGb4" />
+        <meta name="google-site-verification" content="6FO0tnIcpGF5SMqzDsHPJiTLFKi0mAPDaszBTbI7fV0" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
