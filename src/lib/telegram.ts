@@ -2,9 +2,12 @@ import { getTelegramConfig, addAILog } from './storage';
 import { Kitchen, Order } from '@/types';
 
 export async function sendTelegramMessage(text: string): Promise<{ success: boolean; message: string }> {
-  const config = getTelegramConfig();
+  const stored = getTelegramConfig();
+  const botToken = (process.env.TELEGRAM_BOT_TOKEN || stored.botToken || '').trim();
+  const chatId = (process.env.TELEGRAM_CHAT_ID || stored.chatId || '').trim();
+  const isEnabled = Boolean(botToken && chatId) && (stored.isEnabled || Boolean(process.env.TELEGRAM_BOT_TOKEN));
 
-  if (!config.isEnabled || !config.botToken || !config.chatId) {
+  if (!isEnabled || !botToken || !chatId) {
     addAILog({
       id: 'tg-' + Date.now(),
       timestamp: new Date().toISOString(),
@@ -20,12 +23,12 @@ export async function sendTelegramMessage(text: string): Promise<{ success: bool
   }
 
   try {
-    const url = `https://api.telegram.org/bot${config.botToken}/sendMessage`;
+    const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        chat_id: config.chatId,
+        chat_id: chatId,
         text: text,
         parse_mode: 'HTML',
       }),
@@ -38,7 +41,7 @@ export async function sendTelegramMessage(text: string): Promise<{ success: bool
         timestamp: new Date().toISOString(),
         agentName: 'Telegram Bot Dispatcher',
         action: 'Alert Delivered',
-        details: `Dispatched alert to Telegram Chat ${config.chatId}`,
+        details: `Dispatched alert to Telegram Chat ${chatId}`,
         status: 'success'
       });
       return { success: true, message: 'Notification delivered to Telegram.' };

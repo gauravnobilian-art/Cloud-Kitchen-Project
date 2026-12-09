@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CalendarDays, IndianRupee, Share2, UtensilsCrossed } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, Copy, IndianRupee, UtensilsCrossed } from 'lucide-react';
 import AdSlot from '@/components/AdSlot';
 import AmazonProductGrid from '@/components/AmazonProductGrid';
 import { HOME_KITCHEN_AMAZON_PICKS } from '@/lib/monetization';
@@ -103,6 +103,7 @@ export default function TiffinPlannerPage() {
   const [servings, setServings] = useState(2);
   const [deliveryCostPerMeal, setDeliveryCostPerMeal] = useState(210);
   const [mealsOutPerWeek, setMealsOutPerWeek] = useState(10);
+  const [copiedPlan, setCopiedPlan] = useState(false);
 
   const plan = WEEKLY_PLANS[diet];
 
@@ -119,15 +120,19 @@ export default function TiffinPlannerPage() {
     };
   }, [plan.costPerPlate, mealsOutPerWeek, servings, deliveryCostPerMeal]);
 
-  const whatsappShareUrl = useMemo(() => {
+  const handleCopyPlan = async () => {
     const summary = plan.days
-      .map((d) => `*${d.day}*: L: ${d.lunch} | D: ${d.dinner}`)
+      .map((d) => `${d.day}: Lunch: ${d.lunch} | Dinner: ${d.dinner}`)
       .join('\n');
-    const text = encodeURIComponent(
-      `7-Day ${plan.label} Tiffin Plan (via thecloudkitchen.online):\n\n${summary}`
-    );
-    return `https://wa.me/?text=${text}`;
-  }, [plan]);
+    const text = `7-Day ${plan.label} Tiffin Plan:\n\n${summary}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedPlan(true);
+      setTimeout(() => setCopiedPlan(false), 2500);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-10">
@@ -246,15 +251,14 @@ export default function TiffinPlannerPage() {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <a
-              href={whatsappShareUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={handleCopyPlan}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition-colors"
             >
-              <Share2 className="w-4 h-4" />
-              <span>Share 7-Day Plan on WhatsApp</span>
-            </a>
+              {copiedPlan ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              <span>{copiedPlan ? '7-Day Plan Copied!' : 'Copy 7-Day Meal Plan'}</span>
+            </button>
           </div>
         </div>
       </div>

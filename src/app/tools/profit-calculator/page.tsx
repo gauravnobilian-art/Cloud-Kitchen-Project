@@ -36,7 +36,7 @@ export default function ProfitCalculatorPage() {
     const netPayoutAggregator = effectiveOrderValue - commissionAmount - gstOnCommission;
     const aggregatorProfitPerOrder = netPayoutAggregator - baseMakingCost;
 
-    // Direct WhatsApp / repeat order economics (0% commission)
+    // Direct repeat order economics (0% commission)
     const directProfitPerOrder = safePrice - baseMakingCost;
 
     const directRatio = Math.min(100, Math.max(0, directSharePct)) / 100;
@@ -185,7 +185,7 @@ export default function ProfitCalculatorPage() {
 
           <div className="space-y-2 pt-2">
             <div className="flex justify-between text-xs font-bold text-stone-700">
-              <span>Direct Orders Share (WhatsApp / Repeat Customers)</span>
+              <span>Direct Orders Share (Own Website / Repeat Customers)</span>
               <span className="text-orange-600">{directSharePct}% Direct</span>
             </div>
             <input
@@ -273,7 +273,7 @@ export default function ProfitCalculatorPage() {
             <div className="bg-emerald-50 rounded-2xl border border-emerald-200 p-5 space-y-2">
               <div className="flex items-center gap-2 text-xs font-extrabold uppercase text-emerald-800">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>Direct WhatsApp / Repeat</span>
+                <span>Direct Website / Repeat</span>
               </div>
               <div className="text-2xl font-black text-emerald-950">
                 {formatINR(metrics.directProfitPerOrder)}{' '}
@@ -291,7 +291,7 @@ export default function ProfitCalculatorPage() {
 
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-4">
             <div className="text-xs text-amber-950">
-              <strong>Want more direct orders?</strong> Generate a free printable WhatsApp QR standee to slip inside every delivery box.
+              <strong>Want more direct orders?</strong> Generate a free printable QR standee to slip inside every delivery box.
             </div>
             <Link
               href="/tools/qr-menu-maker"
@@ -325,7 +325,7 @@ export default function ProfitCalculatorPage() {
           Many first-time home chefs price a thali or biryani bowl by doubling their raw ingredient cost—only to discover at month-end that 25%–30% aggregator commissions, 18% GST charged on those commissions, mandatory promo discounts, and leak-proof packaging containers consume most of the margin.
         </p>
         <p>
-          A sustainable rule of thumb for Indian delivery kitchens is to keep <strong>raw food cost below 35%</strong> of your listed menu price, batch tiffin or neighborhood deliveries to convert first-time app buyers into repeat WhatsApp/UPI regulars, and measure every portion with a digital kitchen scale.
+          A sustainable rule of thumb for Indian delivery kitchens is to keep <strong>raw food cost below 35%</strong> of your listed menu price, batch tiffin or neighborhood deliveries to convert first-time app buyers into repeat direct regulars, and measure every portion with a digital kitchen scale.
         </p>
       </section>
     </div>

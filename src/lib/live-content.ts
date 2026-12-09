@@ -180,7 +180,7 @@ const PARTNER_FALLBACK_NEWS: LiveNewsItem[] = [
     publishedAt: 'Today',
   },
   {
-    title: 'Independent cloud kitchens focus on direct WhatsApp repeat orders to offset 25–30% app commissions',
+    title: 'Independent cloud kitchens focus on direct repeat orders to offset 25–30% app commissions',
     link: 'https://rasoi.online/tools/profit-calculator',
     source: 'Kitchen Economics',
     publishedAt: 'Today',
@@ -300,10 +300,10 @@ const DAILY_CHEF_TIPS: DailyChefTip[] = [
     toolLabel: 'Test in Profit Calculator',
   },
   {
-    title: 'Slip a WhatsApp Reorder QR Card Inside Every Aggregator Bag',
+    title: 'Slip a Reorder QR Card Inside Every Aggregator Bag',
     category: 'Direct Orders',
     impact: 'Save ~26% commission',
-    summary: 'Convert first-time app buyers into direct neighborhood regulars by offering a simple WhatsApp menu QR standee.',
+    summary: 'Convert first-time app buyers into direct neighborhood regulars by offering a simple menu QR standee.',
     toolHref: '/tools/qr-menu-maker',
     toolLabel: 'Make Free QR Card',
   },

@@ -8,7 +8,8 @@ export const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT || '';
 export const ADSENSE_SLOT_BANNER = process.env.NEXT_PUBLIC_ADSENSE_SLOT_BANNER || '';
 export const ADSENSE_SLOT_INLINE = process.env.NEXT_PUBLIC_ADSENSE_SLOT_INLINE || '';
 export const AMAZON_AFFILIATE_TAG = process.env.NEXT_PUBLIC_AMAZON_TAG || 'itisha001063-21';
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'hello@thecloudkitchen.online';
+export const CONTACT_EMAIL =
+  process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'support@thecloudkitchen.online';
 
 export type AmazonSortMode = 'review-rank' | 'price-asc-rank';
 
@@ -188,7 +189,7 @@ export const KITCHEN_GEAR_ITEMS: AmazonProductPick[] = [
     category: 'Packaging',
     badge: '4★+ Budget Branding',
     description: 'High-adhesive security seal labels for takeaway bags and biryani boxes.',
-    whyItMatters: 'Boosts buyer confidence in direct WhatsApp deliveries for under ₹1/order.',
+    whyItMatters: 'Boosts buyer confidence in direct deliveries for under ₹1/order.',
     searchQuery: 'tamper evident food packaging seal stickers roll under 350',
   },
   {
@@ -227,7 +228,7 @@ export const KITCHEN_GEAR_ITEMS: AmazonProductPick[] = [
     name: 'A5 / A6 Acrylic Tabletop QR Menu Standee Holder',
     category: 'Operations',
     badge: '4★+ Budget Display',
-    description: 'Clear L-shape acrylic stand for printed WhatsApp order and UPI QR cards.',
+    description: 'Clear L-shape acrylic stand for printed menu & UPI QR cards.',
     whyItMatters: 'Low-cost counter display for pickup and takeaway orders.',
     searchQuery: 'acrylic table standee holder a5 menu under 400',
   },

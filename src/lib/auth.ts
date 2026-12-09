@@ -23,7 +23,7 @@ interface PartnerOTPRecord {
   otp: string;
   kitchenId: string;
   kitchenName: string;
-  channel: 'whatsapp' | 'email';
+  channel: 'telegram' | 'email';
   createdAt: number;
   expiresAt: number;
   attempts: number;
@@ -230,7 +230,7 @@ export async function sendAdminOTP(phone: string): Promise<{
 
   return {
     success: true,
-    message: `Secure OTP dispatched to your Telegram & WhatsApp (+91 ${cleanPhone}). Valid for 5 minutes.`,
+    message: `Secure OTP dispatched to your Telegram. Valid for 5 minutes.`,
     maskedPhone,
     devHintOtp: process.env.NODE_ENV !== 'production' ? otpNumber : undefined,
   };
@@ -268,7 +268,7 @@ export function verifyAdminOTP(phone: string, otp: string): { success: boolean; 
 // 2. Kitchen Partner OTP Authentication
 // ==========================================
 
-export async function requestPartnerOTP(phone: string, channel: 'whatsapp' | 'email' = 'whatsapp'): Promise<{
+export async function requestPartnerOTP(phone: string, channel: 'telegram' | 'email' = 'email'): Promise<{
   success: boolean;
   message: string;
   channel?: string;
@@ -321,7 +321,7 @@ export async function requestPartnerOTP(phone: string, channel: 'whatsapp' | 'em
 
   return {
     success: true,
-    message: `Secure 6-digit OTP sent to your ${channel === 'whatsapp' ? 'WhatsApp' : 'registered Email'} (${destination}). Valid for 5 minutes.`,
+    message: `Secure 6-digit OTP sent to your ${channel === 'email' ? 'registered Email' : 'Telegram'} (${destination}). Valid for 5 minutes.`,
     channel,
     kitchenName: matched.name,
     maskedDestination: destination,

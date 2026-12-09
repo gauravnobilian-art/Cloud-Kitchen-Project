@@ -29,8 +29,8 @@ const rawKitchens: Omit<Kitchen, 'ranking'>[] = [
     latitude: 28.6083,
     longitude: 77.2952,
     deliveryRadiusKm: 6.0,
-    phone: '+91 98112 34567',
-    email: 'contact@maakirasoi.in',
+    phone: '',
+    email: '',
     ownerName: 'Sunita Sharma',
     upiId: 'sunitasharma@okaxis',
     pin: '1234',
@@ -85,8 +85,8 @@ const rawKitchens: Omit<Kitchen, 'ranking'>[] = [
     latitude: 12.9716,
     longitude: 77.6412,
     deliveryRadiusKm: 7.0,
-    phone: '+91 98450 78912',
-    email: 'orders@awadhibiryani.in',
+    phone: '',
+    email: '',
     ownerName: 'Imran Farooqui',
     upiId: 'royalbiryani@icici',
     pin: '1234',
@@ -134,8 +134,8 @@ const rawKitchens: Omit<Kitchen, 'ranking'>[] = [
     latitude: 18.5679,
     longitude: 73.9143,
     deliveryRadiusKm: 6.5,
-    phone: '+91 97654 32109',
-    email: 'care@satvikrasoi.com',
+    phone: '',
+    email: '',
     ownerName: 'Bhavna Mehta',
     upiId: 'satvikrasoi@paytm',
     pin: '1234',
@@ -183,8 +183,8 @@ const rawKitchens: Omit<Kitchen, 'ranking'>[] = [
     latitude: 12.9166,
     longitude: 77.6101,
     deliveryRadiusKm: 5.5,
-    phone: '+91 94441 23456',
-    email: 'order@madrastiffin.in',
+    phone: '',
+    email: '',
     ownerName: 'R. Meenakshi Sundaram',
     upiId: 'meenakshi@upi',
     pin: '1234',
@@ -232,8 +232,8 @@ const rawKitchens: Omit<Kitchen, 'ranking'>[] = [
     latitude: 30.7266,
     longitude: 76.7645,
     deliveryRadiusKm: 5.0,
-    phone: '+91 98888 12345',
-    email: 'dillichaat@gmail.com',
+    phone: '',
+    email: '',
     ownerName: 'Gurpreet Singh',
     upiId: 'gurpreetsingh@okhdfcbank',
     pin: '1234',
@@ -282,8 +282,8 @@ const rawKitchens: Omit<Kitchen, 'ranking'>[] = [
     latitude: 25.7796,
     longitude: 84.7499,
     deliveryRadiusKm: 8.0,
-    phone: '+91 94312 98765',
-    email: 'bhojpurrasoi@gmail.com',
+    phone: '',
+    email: '',
     ownerName: 'Pushpa Devi',
     upiId: 'pushpadevi@sbi',
     pin: '1234',
@@ -609,7 +609,7 @@ export const INITIAL_ORDERS: Order[] = [
   {
     id: 'ORD-8921',
     customerName: 'Rahul Verma',
-    customerPhone: '+91 98200 11223',
+    customerPhone: '',
     deliveryAddress: 'Flat 401, Sterling Heights, Koramangala 4th Block, Bengaluru',
     kitchenId: 'kitch-102',
     kitchenName: 'The Awadhi Biryani Handi',
@@ -631,7 +631,7 @@ export const INITIAL_ORDERS: Order[] = [
   {
     id: 'ORD-8920',
     customerName: 'Ananya Deshmukh',
-    customerPhone: '+91 99887 76655',
+    customerPhone: '',
     deliveryAddress: 'Villa 12, Palm Meadows, Whitefield, Bengaluru',
     kitchenId: 'kitch-101',
     kitchenName: 'Maa Ki Rasoi',
@@ -709,7 +709,7 @@ export const INITIAL_AI_LOGS: AIAgentAuditLog[] = [
     agentName: 'Subscription Guardian Agent',
     action: 'Due Date Audit',
     targetId: 'kitch-105',
-    details: 'Flagged Dilli Chaat (₹201 due 4 days ago). Deprioritized search rank. Sent WhatsApp/Telegram payment reminder.',
+    details: 'Flagged Dilli Chaat (₹201 due 4 days ago). Deprioritized search rank. Sent Telegram payment reminder.',
     status: 'warning'
   },
   {
@@ -740,7 +740,7 @@ export const INITIAL_TIFFIN_PLANS: TiffinPlan[] = [
     id: 'tif-102',
     kitchenId: 'kitch-101',
     name: '30-Day Monthly Ghar Ka Khana Pass',
-    description: 'Complete month of nutritious, clean homestyle meals. Flexible skip/pause days via WhatsApp before 10 AM. 100% menu rotation.',
+    description: 'Complete month of nutritious, clean homestyle meals. Flexible skip/pause days before 10 AM. 100% menu rotation.',
     durationDays: 30,
     mealType: 'Both Lunch & Dinner',
     price: 7999,
@@ -767,7 +767,7 @@ export const INITIAL_TIFFIN_SUBSCRIPTIONS: TiffinSubscription[] = [
     id: 'TSUB-101',
     kitchenId: 'kitch-101',
     customerName: 'Gaurav Kumar',
-    customerPhone: '9811234567',
+    customerPhone: '',
     deliveryAddress: 'Tower B, Express Greens, Mayur Vihar, New Delhi',
     planId: 'tif-101',
     planName: '7-Day Office Lunch Pass (Mon-Sun)',
@@ -803,7 +803,7 @@ export const INITIAL_INVENTORY: RawMaterialItem[] = [
     minThreshold: 5.0,
     thaliCapacityEstimate: 29, // ~2 phulkas per 100g
     lastRestockedDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-    vendorPhone: '9811234567'
+    vendorPhone: ''
   },
   {
     id: 'raw-2',
@@ -815,7 +815,7 @@ export const INITIAL_INVENTORY: RawMaterialItem[] = [
     minThreshold: 1.5,
     thaliCapacityEstimate: 45,
     lastRestockedDate: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-    vendorPhone: '9811234567'
+    vendorPhone: ''
   },
   {
     id: 'raw-3',
@@ -827,7 +827,7 @@ export const INITIAL_INVENTORY: RawMaterialItem[] = [
     minThreshold: 2.0,
     thaliCapacityEstimate: 14,
     lastRestockedDate: new Date().toISOString().slice(0, 10),
-    vendorPhone: '9811234567'
+    vendorPhone: ''
   },
   {
     id: 'raw-4',
@@ -839,7 +839,7 @@ export const INITIAL_INVENTORY: RawMaterialItem[] = [
     minThreshold: 3.0,
     thaliCapacityEstimate: 32,
     lastRestockedDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-    vendorPhone: '9811234567'
+    vendorPhone: ''
   },
   {
     id: 'raw-5',
@@ -851,6 +851,6 @@ export const INITIAL_INVENTORY: RawMaterialItem[] = [
     minThreshold: 25, // LOW STOCK!
     thaliCapacityEstimate: 18,
     lastRestockedDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-    vendorPhone: '9811234567'
+    vendorPhone: ''
   }
 ];

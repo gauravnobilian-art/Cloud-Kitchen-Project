@@ -18,7 +18,7 @@ export default function GstInvoiceModal({ isOpen = true, onClose, order, kitchen
   const legalName = kitchen?.fssaiGovtRecord?.legalEntityName || kitchenName;
   const address = kitchen ? `${kitchen.address}, ${kitchen.city} - ${kitchen.pincode}` : 'Registered Cloud Kitchen Partner';
   const fssaiLic = kitchen?.fssaiNumber || '10423001007823';
-  const phone = kitchen?.phone || '9811234567';
+  const phone = kitchen?.phone || '';
 
   const invoiceNumber = `INV-${new Date(order.createdAt).getFullYear()}-${order.id.replace(/\D/g, '').slice(-5) || '10081'}`;
   const invoiceDate = new Date(order.createdAt).toLocaleDateString('en-IN', {

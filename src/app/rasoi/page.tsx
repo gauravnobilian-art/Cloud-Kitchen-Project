@@ -64,7 +64,7 @@ export default async function RasoiPortalLandingPage() {
         </h1>
 
         <p className="max-w-2xl mx-auto text-sm sm:text-base text-stone-600 font-medium">
-          Model delivery-app commissions vs. direct orders, verify 14-digit FSSAI requirements, print WhatsApp/UPI QR menu standees, and track hourly Indian cloud-kitchen &amp; FSSAI news.
+          Model delivery-app commissions vs. direct orders, verify 14-digit FSSAI requirements, print menu/UPI QR standees, and track hourly Indian cloud-kitchen &amp; FSSAI news.
         </p>
 
         <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
@@ -157,7 +157,7 @@ export default async function RasoiPortalLandingPage() {
               </div>
               <h2 className="text-lg font-black text-stone-900">Printable QR Menu Maker</h2>
               <p className="text-xs text-stone-600 leading-relaxed">
-                Generate print-ready A4/A5 menu cards with scannable WhatsApp order or UPI payment QR codes.
+                Generate print-ready A4/A5 menu cards with scannable menu URL, email, or UPI QR codes.
               </p>
               <div className="text-xs text-stone-700 space-y-1">
                 <div className="flex items-center gap-1.5">

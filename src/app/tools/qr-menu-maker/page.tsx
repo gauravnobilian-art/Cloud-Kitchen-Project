@@ -19,9 +19,9 @@ export default function QrMenuMakerPage() {
   const [kitchenName, setKitchenName] = useState('Maa Ki Rasoi');
   const [tagline, setTagline] = useState('Fresh Homestyle Thalis & Tiffins · 100% Pure Desi Ghee');
   const [city, setCity] = useState('Chhapra, Bihar');
-  const [qrMode, setQrMode] = useState<'whatsapp' | 'upi' | 'url'>('whatsapp');
-  const [whatsappNumber, setWhatsappNumber] = useState('9876543210');
-  const [upiId, setUpiId] = useState('yourname@okaxis');
+  const [qrMode, setQrMode] = useState<'url' | 'upi' | 'email'>('url');
+  const [supportEmail, setSupportEmail] = useState('');
+  const [upiId, setUpiId] = useState('');
   const [customUrl, setCustomUrl] = useState('https://thecloudkitchen.online');
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
 
@@ -33,17 +33,16 @@ export default function QrMenuMakerPage() {
   ]);
 
   const targetPayload = useMemo(() => {
-    if (qrMode === 'whatsapp') {
-      const digits = whatsappNumber.replace(/\D/g, '').slice(-10);
-      const msg = encodeURIComponent(`Hi ${kitchenName}, I would like to see today's menu and place an order.`);
-      return `https://wa.me/91${digits || '9876543210'}?text=${msg}`;
+    if (qrMode === 'email') {
+      const subject = encodeURIComponent(`Menu Inquiry - ${kitchenName}`);
+      return `mailto:${supportEmail.trim() || 'support@example.com'}?subject=${subject}`;
     }
     if (qrMode === 'upi') {
       const pn = encodeURIComponent(kitchenName || 'Cloud Kitchen');
-      return `upi://pay?pa=${encodeURIComponent(upiId.trim() || 'demo@upi')}&pn=${pn}&cu=INR`;
+      return `upi://pay?pa=${encodeURIComponent(upiId.trim() || 'merchant@upi')}&pn=${pn}&cu=INR`;
     }
     return customUrl.trim() || 'https://thecloudkitchen.online';
-  }, [qrMode, whatsappNumber, upiId, customUrl, kitchenName]);
+  }, [qrMode, supportEmail, upiId, customUrl, kitchenName]);
 
   useEffect(() => {
     let active = true;
@@ -97,7 +96,7 @@ export default function QrMenuMakerPage() {
           Free Printable QR Menu &amp; Kitchen Standee Maker
         </h1>
         <p className="text-sm text-stone-600 max-w-3xl">
-          Create a clean menu poster with a scannable WhatsApp order QR or UPI payment QR to slip inside food boxes or display at your pickup counter. Runs 100% in your browser—no login required.
+          Create a clean menu poster with a scannable menu URL, UPI payment QR, or direct email QR to slip inside food boxes or display at your pickup counter. Runs 100% in your browser—no login required.
         </p>
       </div>
 
@@ -145,9 +144,9 @@ export default function QrMenuMakerPage() {
             <div className="text-xs font-bold text-stone-700">What Should the QR Code Open?</div>
             <div className="grid grid-cols-3 gap-2 text-xs font-bold">
               {[
-                { id: 'whatsapp', label: 'WhatsApp Order' },
-                { id: 'upi', label: 'Direct UPI Pay' },
                 { id: 'url', label: 'Website / Menu' },
+                { id: 'upi', label: 'Direct UPI Pay' },
+                { id: 'email', label: 'Email Inquiry' },
               ].map((m) => (
                 <button
                   key={m.id}
@@ -164,12 +163,12 @@ export default function QrMenuMakerPage() {
               ))}
             </div>
 
-            {qrMode === 'whatsapp' && (
+            {qrMode === 'email' && (
               <input
-                type="tel"
-                placeholder="10-digit WhatsApp number"
-                value={whatsappNumber}
-                onChange={(e) => setWhatsappNumber(e.target.value)}
+                type="email"
+                placeholder="Your support email address"
+                value={supportEmail}
+                onChange={(e) => setSupportEmail(e.target.value)}
                 className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
               />
             )}
@@ -296,8 +295,8 @@ export default function QrMenuMakerPage() {
               )}
               <div className="space-y-1.5 text-center sm:text-left">
                 <div className="text-xs font-extrabold uppercase tracking-wider text-orange-700">
-                  {qrMode === 'whatsapp'
-                    ? 'Scan to Order Direct on WhatsApp'
+                  {qrMode === 'email'
+                    ? 'Scan to Email Our Kitchen'
                     : qrMode === 'upi'
                     ? 'Scan to Pay via Any UPI App'
                     : 'Scan to View Our Menu'}

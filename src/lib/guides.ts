@@ -171,7 +171,7 @@ export const CULINARY_GUIDES: CulinaryGuide[] = [
     highlights: [
       'Start with FSSAI Basic Registration (Form A) on foscos.fssai.gov.in if annual turnover is under ₹12 lakh',
       'Keep your initial menu under 10 hero dishes sharing 70% common base ingredients',
-      'Aim for 32%–38% food cost and build direct WhatsApp repeat orders alongside aggregator discovery',
+      'Aim for 32%–38% food cost and build direct repeat orders alongside aggregator discovery',
     ],
     sections: [
       {

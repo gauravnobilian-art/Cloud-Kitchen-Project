@@ -50,7 +50,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const otpResult = await requestPartnerOTP(phone, channel || 'whatsapp');
+      const otpResult = await requestPartnerOTP(phone, channel || 'email');
       if (!otpResult.success) {
         return NextResponse.json(
           { success: false, error: otpResult.message },
