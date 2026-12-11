@@ -1,7 +1,15 @@
+import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Scale, ShieldAlert } from 'lucide-react';
 import { CUSTOMER_DOMAIN, PARTNER_DOMAIN } from '@/lib/domains';
+
+export const metadata: Metadata = {
+  title: 'Terms of Use | The Cloud Kitchen',
+  description:
+    'The terms that apply when you use The Cloud Kitchen calculators, meal planners and guides, including the Amazon affiliate links.',
+  alternates: { canonical: '/terms' },
+};
 
 export default function TermsOfServicePage() {
   return (

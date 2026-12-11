@@ -9,9 +9,10 @@ import AdSlot from '@/components/AdSlot';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Best Budget Kitchen & Cloud Kitchen Picks (4★+ Most Reviewed) | Amazon.in Guides',
+  title: 'Best Budget Kitchen & Cloud Kitchen Picks (4★+ Most Reviewed) | The Cloud Kitchen',
   description:
     'Buyer guides comparing 4★+ top-reviewed, lowest-rate cookware, tiffins, air fryers, packaging containers, and thermal printers in India.',
+  alternates: { canonical: '/picks' },
 };
 
 export default async function PicksIndexPage() {

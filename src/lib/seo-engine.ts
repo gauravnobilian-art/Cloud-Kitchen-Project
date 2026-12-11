@@ -141,7 +141,7 @@ export const BUYER_PICK_GUIDES: BuyerPickGuide[] = [
   {
     slug: 'best-digital-kitchen-scale-india',
     audience: 'b2b',
-    seoTitle: 'Best Digital Kitchen Weighing Scale Under ₹400 in India | Rasoi.online',
+    seoTitle: 'Best Digital Kitchen Weighing Scale Under ₹400 in India | The Cloud Kitchen',
     seoDescription:
       'Highest-reviewed 10 kg digital kitchen weighing scales on Amazon.in to stop over-portioning and protect cloud kitchen margins.',
     keywords: ['digital kitchen weighing scale under 400', 'cloud kitchen portion scale', '10kg food scale india'],
@@ -187,7 +187,7 @@ export const BUYER_PICK_GUIDES: BuyerPickGuide[] = [
   {
     slug: 'best-thermal-kot-printer-restaurant',
     audience: 'b2b',
-    seoTitle: 'Best 58mm Bluetooth Thermal KOT & Billing Printer in India | Rasoi.online',
+    seoTitle: 'Best 58mm Bluetooth Thermal KOT & Billing Printer in India | The Cloud Kitchen',
     seoDescription:
       'Top-reviewed 58mm Bluetooth thermal receipt printers on Amazon.in for cloud kitchens, tiffin services, and zero-ink KOT slips.',
     keywords: ['58mm bluetooth thermal printer india', 'kot printer cloud kitchen', 'pos receipt printer'],
@@ -237,7 +237,7 @@ export const BUYER_PICK_GUIDES: BuyerPickGuide[] = [
   {
     slug: 'best-insulated-food-delivery-bag-india',
     audience: 'b2b',
-    seoTitle: 'Best Insulated Thermal Food Delivery Bag in India (Under ₹1,000) | Rasoi.online',
+    seoTitle: 'Best Insulated Thermal Food Delivery Bag in India (Under ₹1,000) | The Cloud Kitchen',
     seoDescription:
       'Compare 4★+ top-reviewed waterproof thermal food delivery bags on Amazon.in for cloud kitchens and tiffin services to keep meals hot for 45+ minutes.',
     keywords: [

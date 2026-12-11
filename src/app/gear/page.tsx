@@ -1,9 +1,17 @@
+import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, PackageCheck, ShieldCheck } from 'lucide-react';
 import { HOME_KITCHEN_AMAZON_PICKS, KITCHEN_GEAR_ITEMS } from '@/lib/monetization';
 import AmazonProductGrid from '@/components/AmazonProductGrid';
 import AdSlot from '@/components/AdSlot';
+
+export const metadata: Metadata = {
+  title: 'Cloud Kitchen Equipment Checklist: Scales, KOT Printers & Packaging',
+  description:
+    'Every tool a home cloud kitchen needs: 1g portion scales, 58mm KOT printers, leak-proof PP-5 containers, FSSAI hygiene kits and daily cookware, with 4-star Amazon.in picks.',
+  alternates: { canonical: '/gear' },
+};
 
 export default function GearHubPage() {
   return (

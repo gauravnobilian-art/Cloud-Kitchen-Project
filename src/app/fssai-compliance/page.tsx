@@ -1,6 +1,14 @@
+import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ShieldCheck, CheckCircle2, ExternalLink } from 'lucide-react';
+
+export const metadata: Metadata = {
+  title: 'FSSAI Licence & Schedule 4 Hygiene Guide for Home Kitchens',
+  description:
+    'What the 14 digits of an FSSAI number mean, when a home kitchen needs Basic Registration at Rs 100 a year instead of a State Licence, and the Schedule 4 hygiene checklist.',
+  alternates: { canonical: '/fssai-compliance' },
+};
 
 export default function FSSAICompliancePage() {
   return (

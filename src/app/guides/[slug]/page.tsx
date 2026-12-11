@@ -17,6 +17,7 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   return {
     title: `${guide.title} | The Cloud Kitchen`,
     description: guide.subtitle,
+    alternates: { canonical: `/guides/${guide.slug}` },
     openGraph: {
       title: guide.title,
       description: guide.subtitle,

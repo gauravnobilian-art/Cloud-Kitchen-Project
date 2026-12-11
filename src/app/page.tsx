@@ -31,6 +31,7 @@ export const metadata: Metadata = {
   title: 'The Cloud Kitchen | Daily Indian Meal Ideas, Tiffin Planner & Food Trends',
   description:
     'Daily rotating Indian home-cooked thali ideas, weekly tiffin meal planner, homemade vs delivery cost calculator, and live Indian food trends updated hourly.',
+  alternates: { canonical: '/' },
 };
 
 export default async function HomePage() {
