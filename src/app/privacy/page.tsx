@@ -1,7 +1,15 @@
+import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { CUSTOMER_DOMAIN, PARTNER_DOMAIN } from '@/lib/domains';
+
+export const metadata: Metadata = {
+  title: 'Privacy Policy | The Cloud Kitchen',
+  description:
+    'How The Cloud Kitchen handles the information you enter into its calculators, the cookies the site and its advertising partners use, and the choices you have.',
+  alternates: { canonical: '/privacy' },
+};
 
 export default function PrivacyPolicyPage() {
   return (

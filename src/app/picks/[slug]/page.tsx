@@ -34,6 +34,7 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
     title: guide.seoTitle,
     description: guide.seoDescription,
     keywords: guide.keywords,
+    alternates: { canonical: `/picks/${guide.slug}` },
     openGraph: {
       title: guide.seoTitle,
       description: guide.seoDescription,

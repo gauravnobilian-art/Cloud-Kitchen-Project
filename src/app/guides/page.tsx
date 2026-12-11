@@ -1,8 +1,16 @@
+import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, ArrowRight, Clock } from 'lucide-react';
 import { CULINARY_GUIDES } from '@/lib/guides';
 import AdSlot from '@/components/AdSlot';
+
+export const metadata: Metadata = {
+  title: 'Indian Home Food Guides: Thali Costing, Dum Biryani & Tiffin Pricing',
+  description:
+    'Practical guides on portion costing, clay handi dum biryani ratios, Satvik and Jain kitchen rules, Champaran litti chokha, and monthly tiffin pricing in India.',
+  alternates: { canonical: '/guides' },
+};
 
 export default function GuidesIndexPage() {
   return (

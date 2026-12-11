@@ -1,7 +1,15 @@
+import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Info } from 'lucide-react';
 import { CUSTOMER_DOMAIN, PARTNER_DOMAIN } from '@/lib/domains';
+
+export const metadata: Metadata = {
+  title: 'Refund & Returns Policy | The Cloud Kitchen',
+  description:
+    'The Cloud Kitchen sells nothing directly. Returns, refunds and warranty for products bought through its Amazon.in links are handled by Amazon and the seller.',
+  alternates: { canonical: '/refund-policy' },
+};
 
 export default function RefundAndDisclosurePage() {
   return (

@@ -1,7 +1,15 @@
+import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ChefHat, Sparkles, Calculator, ShieldCheck } from 'lucide-react';
 import { CUSTOMER_DOMAIN, PARTNER_DOMAIN } from '@/lib/domains';
+
+export const metadata: Metadata = {
+  title: 'About The Cloud Kitchen: Free Food Cost Tools for Indian Home Chefs',
+  description:
+    'What The Cloud Kitchen is, who it is written for, and why the food-cost calculators, tiffin meal planners and FSSAI guides are free to use.',
+  alternates: { canonical: '/about' },
+};
 
 export default function AboutPage() {
   return (
